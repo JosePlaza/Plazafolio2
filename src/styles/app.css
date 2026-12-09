@@ -1,0 +1,65 @@
+/* Estructura de la app: mobile first, con los breakpoints del sistema (600 / 900 / 1200 / 1600) */
+html, body { background: var(--bg); }
+body { min-height: 100dvh; }
+a { color: inherit; }
+.muted { color: var(--ink-muted); }
+.icon-only { padding: 0; width: 40px; justify-content: center; }
+.pf-btn { text-decoration: none; }
+
+.shell { min-height: 100dvh; }
+.main { min-width: 0; }
+.content { padding: var(--layout-margin-xs); padding-bottom: calc(var(--layout-bottombar) + env(safe-area-inset-bottom) + var(--space-6)); max-width: var(--layout-content-max); margin: 0 auto; }
+
+/* Cabecera móvil */
+.mobile-top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--layout-margin-xs) var(--space-2); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.brand img { width: 24px; height: 24px; }
+
+/* Barra inferior */
+.bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: auto; min-height: var(--layout-bottombar); }
+.bottom a.router-link-exact-active { color: var(--ink); }
+.bottom a.router-link-exact-active svg { color: var(--accent); }
+
+/* Barra lateral: oculta en móvil */
+.side { display: none; }
+.side a.router-link-exact-active { background: var(--accent-soft); color: var(--ink); }
+.side a.router-link-exact-active svg { color: var(--accent); }
+
+/* Hoja «Más» */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: var(--overlay); display: flex; align-items: flex-end; }
+.sheet { width: 100%; background: var(--surface-raised); border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: var(--space-4) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-4)); box-shadow: var(--shadow-3); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
+.sheet-item { display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-2); border-radius: var(--radius-sm); text-decoration: none; color: var(--ink); }
+.sheet-item:hover { background: var(--surface); }
+
+/* Páginas */
+.page-title { margin: var(--space-1) 0 var(--space-6); }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.empty .h2, .empty p { margin: 0; }
+
+/* Aviso de instalación */
+.install { position: fixed; left: var(--space-3); right: var(--space-3); bottom: calc(var(--layout-bottombar) + env(safe-area-inset-bottom) + var(--space-3)); z-index: 25; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); box-shadow: var(--shadow-2); background: var(--surface-raised); }
+.install-icon { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.install-text { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 18px; color: var(--ink-muted); flex: 1; }
+.install-text strong { color: var(--ink); font-weight: 600; }
+.inline { vertical-align: -3px; }
+
+@media (min-width: 600px) { .content { padding: var(--layout-margin-sm); padding-bottom: calc(var(--layout-bottombar) + var(--space-8)); } }
+
+@media (min-width: 900px) {
+  .shell { display: grid; grid-template-columns: var(--layout-rail) 1fr; }
+  .side { display: flex; position: sticky; top: 0; height: 100dvh; width: var(--layout-rail); padding: var(--space-5) var(--space-2); }
+  .side span, .side .pf-nav__brand span { display: none; }
+  .side a { justify-content: center; padding: 0; }
+  .side .pf-nav__brand { justify-content: center; padding: 0 0 var(--space-5); }
+  .bottom, .mobile-top, .install { display: none; }
+  .content { padding: var(--layout-margin-md); }
+}
+@media (min-width: 1200px) {
+  .shell { grid-template-columns: var(--layout-sidebar) 1fr; }
+  .side { width: var(--layout-sidebar); padding: var(--space-5) var(--space-3); }
+  .side span, .side .pf-nav__brand span { display: inline; }
+  .side a { justify-content: flex-start; padding: 0 var(--space-3); }
+  .side .pf-nav__brand { justify-content: flex-start; padding: 0 var(--space-3) var(--space-5); }
+  .content { padding: var(--layout-margin-lg); }
+}

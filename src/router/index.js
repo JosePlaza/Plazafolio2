@@ -1,0 +1,22 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import Section from '../views/SectionView.vue'
+
+export const sections = [
+  { path: '/', name: 'resumen', label: 'Resumen', icon: 'LayoutDashboard', question: '¿Cuánto tengo y cómo va?', tab: true },
+  { path: '/cartera', name: 'cartera', label: 'Cartera', icon: 'BriefcaseBusiness', question: '¿Qué tengo?', tab: true },
+  { path: '/dividendos', name: 'dividendos', label: 'Dividendos', icon: 'HandCoins', question: '¿Cuánto me paga la cartera?', tab: true },
+  { path: '/analisis/ranking', name: 'ranking', label: 'Ranking', icon: 'ChartColumn', question: '¿Qué está más barato para comprar?', tab: true, sidebar: false },
+  { path: '/plan', name: 'plan', label: 'Plan', icon: 'Target', question: '¿Qué hago este mes?', tab: true },
+  { path: '/movimientos', name: 'movimientos', label: 'Movimientos', icon: 'ArrowLeftRight', question: '¿Qué he hecho con mi dinero?' },
+  { path: '/analisis', name: 'analisis', label: 'Análisis', icon: 'ChartLine', question: '¿Lo estoy haciendo bien?' },
+  { path: '/ajustes', name: 'ajustes', label: 'Ajustes', icon: 'Settings', question: 'Fuentes, meta y grupos' },
+]
+
+export default createRouter({
+  history: createWebHistory(),
+  routes: [
+    ...sections.map((s) => ({ path: s.path, name: s.name, component: Section, meta: s })),
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
+})

@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+# Datos personales: nunca al repositorio
+fixtures/
+out/
+.DS_Store
