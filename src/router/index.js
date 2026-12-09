@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Section from '../views/SectionView.vue'
+import Privacy from '../views/PrivacyView.vue'
 
 export const sections = [
   { path: '/', name: 'resumen', label: 'Resumen', icon: 'LayoutDashboard', question: '¿Cuánto tengo y cómo va?', tab: true },
@@ -16,6 +17,7 @@ export default createRouter({
   history: createWebHistory(),
   routes: [
     ...sections.map((s) => ({ path: s.path, name: s.name, component: Section, meta: s })),
+    { path: '/privacidad', name: 'privacidad', component: Privacy, meta: { label: 'Privacidad' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   scrollBehavior: () => ({ top: 0 }),

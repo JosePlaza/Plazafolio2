@@ -63,3 +63,10 @@ a { color: inherit; }
   .side .pf-nav__brand { justify-content: flex-start; padding: 0 var(--space-3) var(--space-5); }
   .content { padding: var(--layout-margin-lg); }
 }
+
+/* Páginas legales */
+.legal { max-width: 720px; }
+.legal .h2 { margin: var(--space-8) 0 var(--space-2); }
+.legal p { margin: 0 0 var(--space-3); color: var(--ink-muted); }
+.legal a { color: var(--accent); }
+.legal code { font-family: var(--font-mono); font-size: 13px; background: var(--surface-sunken); padding: 1px 6px; border-radius: var(--radius-xs); color: var(--ink); }
