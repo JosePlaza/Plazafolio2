@@ -36,6 +36,7 @@ create table if not exists securities (
   name text not null,
   isin text,
   ticker text,
+  yahoo_symbol text,                   -- cotización principal en Yahoo (p. ej. PEP, no PEP.DE), para dividendos y ranking
   currency text,
   source text not null default 'portfolio_performance',
   retired boolean not null default false,

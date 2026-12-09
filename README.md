@@ -6,7 +6,7 @@ App de **solo lectura y análisis** de la cartera. Lee el archivo de Portfolio P
 - Vue 3 + Vite + Pinia + Vue Router · PWA con `vite-plugin-pwa`
 - Highcharts (gráficos) · `lucide-vue-next` 0.460.0 (iconos)
 - Funciones de Vercel (sincronizador, datos de mercado) · Supabase (Postgres + login)
-- Financial Modeling Prep (precios, dividendos, fundamentales) · CoinGecko (Bitcoin)
+- Yahoo Finance con `yahoo-finance2` 3.14.0, como en GWAssets (precios, dividendos, fundamentales; sin clave) · CoinGecko (Bitcoin)
 
 ## Estructura
 | Carpeta | Qué hay |
