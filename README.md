@@ -31,3 +31,4 @@ npm run build          # compila la PWA en dist/
 La PWA necesita HTTPS, así que se prueba desplegada en Vercel:
 - **iPhone (Safari):** Compartir → «Añadir a pantalla de inicio».
 - **Android (Chrome):** aparece el botón «Instalar», o menú ⋮ → «Instalar app».
+# Plazafolio2
