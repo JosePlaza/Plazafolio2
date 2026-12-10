@@ -85,13 +85,13 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
             <dl class="stats">
               <div><dt>Patrimonio</dt><dd class="pf-num big">{{ eur(d.total) }}</dd></div>
               <div><dt>Posiciones</dt><dd class="pf-num big">{{ d.positions.length }}</dd></div>
-              <div><dt>Plusvalía latente</dt><dd class="pf-num" :class="`t-${tone(total.unrealized)}`">{{ eur(total.unrealized, { sign: true }) }} · {{ pct(total.unrealizedPct) }}</dd></div>
+              <div><dt>Plusvalía latente</dt><dd class="pf-num" :class="`t-${tone(total.unrealized)}`"><span class="nw">{{ eur(total.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(total.unrealizedPct) }}</span></dd></div>
               <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(total.change)}`">{{ pct(total.change) }}</dd></div>
               <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(total.income) }}</dd></div>
               <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(total.yoc, { sign: false }) }}</dd></div>
             </dl>
             <ul class="legend">
-              <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" />{{ s.name }}<b class="pf-num">{{ w(s.weight) }}</b></button></li>
+              <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num">{{ w(s.weight) }}</b></button></li>
             </ul>
             <p class="body-sm muted">Pulsa un tramo para ver su detalle.</p>
           </template>
@@ -101,7 +101,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
             <dl class="stats">
               <div><dt>Valor</dt><dd class="pf-num big">{{ eur(detail.value) }}</dd></div>
               <div><dt>Peso</dt><dd class="pf-num big">{{ w(detail.weight) }}<span v-if="detail.target != null" class="muted small"> / objetivo {{ w(detail.target) }}</span></dd></div>
-              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(detail.unrealized)}`">{{ eur(detail.unrealized, { sign: true }) }} · {{ pct(detail.unrealizedPct) }}</dd></div>
+              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(detail.unrealized)}`"><span class="nw">{{ eur(detail.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(detail.unrealizedPct) }}</span></dd></div>
               <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(detail.change)}`">{{ pct(detail.change) }}</dd></div>
               <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(detail.income) }}</dd></div>
               <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(detail.yoc, { sign: false }) }}</dd></div>
@@ -188,7 +188,11 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .legend button { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 4px 0; background: none; border: 0; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 .legend button:hover { color: var(--accent); }
 .legend i, .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
-.legend b { margin-left: auto; font-size: 12px; font-weight: 500; }
+.legend b { margin-left: auto; font-size: 12px; font-weight: 500; white-space: nowrap; flex: none; }
+.lg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend li + li button { border-top: 0; }
+.nw { white-space: nowrap; }
+.sub { font-size: 12px; opacity: .85; }
 .back { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
 .mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mini li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; }
@@ -208,6 +212,11 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .closed-toggle { display: flex; align-items: baseline; gap: var(--space-2); width: 100%; padding: var(--space-3) var(--space-4); background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
 .closed-toggle .h3 { margin: 0; }
 @media (min-width: 900px) { .alloc { grid-template-columns: minmax(240px, 300px) 1fr; gap: var(--space-8); } .stats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 599px) {
+  .legend { grid-template-columns: 1fr; }
+  .legend button { padding: 7px 0; border-top: 1px solid var(--line); }
+  .stats .sub { display: block; }
+}
 @media (max-width: 899px) {
   .pf-table thead, .pf-table td:not(:first-child) { display: none; }
   .pf-table td { padding: var(--space-3) var(--space-4); }

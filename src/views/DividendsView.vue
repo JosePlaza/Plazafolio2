@@ -129,7 +129,7 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
             <span v-for="a in alloc" :key="a.name" :style="{ flex: a.share, background: a.color }" :title="`${a.name} ${(a.share * 100).toFixed(1)} %`" />
           </div>
           <ul class="pf-legend">
-            <li v-for="a in alloc" :key="a.name"><i :style="{ background: a.color }" />{{ a.name }}<b>{{ (a.share * 100).toFixed(1).replace('.', ',') }} %</b><em>{{ eur(a.net, { decimals: 0 }) }}</em></li>
+            <li v-for="a in alloc" :key="a.name"><i :style="{ background: a.color }" /><span class="lg-name">{{ a.name }}</span><b>{{ (a.share * 100).toFixed(1).replace('.', ',') }} %</b><em>{{ eur(a.net, { decimals: 0 }) }}</em></li>
           </ul>
           <div class="table-wrap">
             <table class="pf-table">
@@ -224,6 +224,10 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 .muted-row td { color: var(--ink-muted); }
 .pf-alloc__bar { margin-top: var(--space-2); }
 .pf-alloc__bar span { min-width: 3px; }
+.pf-legend li { min-width: 0; }
+.pf-legend .lg-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-legend b, .pf-legend em { white-space: nowrap; flex: none; }
+.pf-legend em { width: auto; min-width: 48px; }
 .table-wrap { margin: var(--space-3) calc(var(--space-6) * -1) 0; max-width: calc(100% + var(--space-6) * 2); overflow-x: auto; }
 .who { display: flex; flex-direction: column; min-width: 0; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
@@ -250,5 +254,5 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 @media (min-width: 600px) { .cal { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 1200px) { .cal { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 599px) { .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
+@media (max-width: 599px) { .pf-legend { grid-template-columns: 1fr; gap: 0; } .pf-legend li { padding: 7px 0; border-top: 1px solid var(--line); } .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
 </style>
