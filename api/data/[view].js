@@ -15,8 +15,10 @@ async function syncStatus() {
 
 export default async function handler(req, res) {
   if (!requireOwner(req, res)) return
-  const name = req.query.view
-  if (!VIEWS.includes(name)) return res.status(404).json({ error: 'Esta vista no existe' })
+  // /api/data/asset?key=ISIN → ficha de un activo
+  const key = String(req.query.key ?? '').replace(/[^A-Za-z0-9-]/g, '')
+  const name = req.query.view === 'asset' && key ? `asset:${key}` : req.query.view
+  if (!VIEWS.includes(name) && !name.startsWith('asset:')) return res.status(404).json({ error: 'Esta vista no existe' })
   try {
     res.setHeader('Cache-Control', 'no-store')
     const data = await readView(name)

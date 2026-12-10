@@ -5,7 +5,7 @@ import '../lib/highcharts'
 import { Chart } from 'highcharts-vue'
 import { css } from '../lib/format'
 
-const props = defineProps({ points: Array, mode: { type: String, default: 'returns' } })
+const props = defineProps({ points: Array, mode: { type: String, default: 'returns' }, benchName: { type: String, default: 'MSCI World' } })
 const n1 = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const options = computed(() => {
   const dd = props.mode === 'drawdown'
@@ -22,7 +22,7 @@ const options = computed(() => {
       pointFormatter() { return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${dd ? n1(this.y) + ' %' : n1(this.y) + ' (' + (this.y >= 100 ? '+' : '') + n1(this.y - 100) + ' %)'}</b><br>` } },
     plotOptions: { series: { marker: { enabled: false }, animation: false, lineWidth: 2 } },
     series: [
-      { type: 'line', name: 'MSCI World', data: props.points.map((p) => [x(p.date), p.bench]), color: css('ink-subtle'), lineWidth: 1.5 },
+      { type: 'line', name: props.benchName, data: props.points.map((p) => [x(p.date), p.bench]), color: css('ink-subtle'), lineWidth: 1.5 },
       dd
         ? { type: 'area', name: 'Tu cartera', data: props.points.map((p) => [x(p.date), p.mine]), color: css('loss'), fillColor: css('loss-soft'), threshold: 0 }
         : { type: 'line', name: 'Tu cartera', data: props.points.map((p) => [x(p.date), p.mine]), color: css('chart-1') },

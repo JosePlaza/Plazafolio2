@@ -19,6 +19,7 @@ export default createRouter({
   routes: [
     ...sections.map((s) => ({ path: s.path, name: s.name, component: s.name === 'ajustes' ? Settings : s.name === 'resumen' ? () => import('../views/SummaryView.vue') : s.name === 'cartera' ? () => import('../views/PortfolioView.vue') : s.name === 'dividendos' ? () => import('../views/DividendsView.vue') : s.name === 'analisis' ? () => import('../views/AnalysisView.vue') : s.name === 'ranking' ? () => import('../views/RankingView.vue') : s.name === 'plan' ? () => import('../views/PlanView.vue') : s.name === 'movimientos' ? () => import('../views/MovementsView.vue') : Section, meta: s })),
     { path: '/privacidad', name: 'privacidad', component: Privacy, meta: { label: 'Privacidad' } },
+    { path: '/cartera/:key', name: 'activo', component: () => import('../views/AssetView.vue'), meta: { label: 'Activo' } },
     { path: '/analisis/ranking', redirect: '/ranking' },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

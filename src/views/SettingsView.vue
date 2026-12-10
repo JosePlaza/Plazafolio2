@@ -5,6 +5,7 @@ import { RefreshCw, FileSpreadsheet, LogOut, CircleCheck, TriangleAlert } from '
 import { api } from '../lib/api'
 import { clearViewCache } from '../lib/useView'
 import { pickFiles } from '../lib/picker'
+import RulesForm from '../components/RulesForm.vue'
 
 const route = useRoute()
 const session = ref(null)
@@ -108,6 +109,8 @@ function setTheme(t) {
         <button v-for="t in [['dark','Oscuro'],['light','Claro'],['system','Sistema']]" :key="t[0]" :aria-pressed="theme === t[0]" @click="setTheme(t[0])">{{ t[1] }}</button>
       </div>
     </div>
+
+    <RulesForm v-if="session?.signedIn" />
 
     <button v-if="session?.signedIn" class="pf-btn pf-btn--ghost" @click="signOut"><LogOut :size="18" :stroke-width="1.75" />Cerrar sesión</button>
   </section>

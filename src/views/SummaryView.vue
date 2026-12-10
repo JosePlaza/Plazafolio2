@@ -1,4 +1,5 @@
 <script setup>
+import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Eye, EyeOff, TrendingUp, TrendingDown } from 'lucide-vue-next'
@@ -87,9 +88,7 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
       </div>
     </template>
 
-    <template v-else>
-      <div class="skeleton hero-skel" /><div class="kpis"><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /></div><div class="skeleton big" />
-    </template>
+    <LogoLoader v-else label="Cargando tu patrimonio" />
   </section>
 </template>
 

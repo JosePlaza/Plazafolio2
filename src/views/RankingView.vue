@@ -1,4 +1,5 @@
 <script setup>
+import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { X, RefreshCw, ChevronDown, ChevronRight, Info } from 'lucide-vue-next'
@@ -6,6 +7,7 @@ import { api } from '../lib/api'
 import { pct } from '../lib/format'
 import BandsChart from '../components/BandsChart.vue'
 import { sig } from '../lib/signals'
+import AssetAvatar from '../components/AssetAvatar.vue'
 
 const d = ref(null)
 const error = ref(null)
@@ -106,6 +108,7 @@ const currentYear = new Date().getFullYear().toString()
         <ol class="rank">
           <li v-for="(i, n) in scored" :key="i.key" tabindex="0" @click="selected = i" @keydown.enter="selected = i">
             <span class="pos pf-num">{{ n + 1 }}</span>
+            <AssetAvatar :logo="i.logo" :ticker="i.ticker" :size="32" />
             <span class="who">
               <span class="name">{{ i.name }}</span>
               <span class="pf-asset__ticker">{{ i.ticker }} · <span :class="i.held ? 'held' : ''">{{ i.held ? (groupName(i.groupId) ?? 'En cartera') : 'Candidato' }}</span></span>
@@ -133,13 +136,14 @@ const currentYear = new Date().getFullYear().toString()
       <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Es una señal para estudiar, no una recomendación. Los ETF de acumulación, el oro y Bitcoin no reparten dividendo y no se puntúan.</p>
     </template>
 
-    <div v-else class="skeleton big" />
+    <LogoLoader v-else label="Cargando el ranking" />
 
     <!-- Ficha -->
     <div v-if="selected" class="drawer-backdrop" @click.self="selected = null">
       <aside class="drawer" role="dialog" :aria-label="selected.name">
         <header class="drawer-head">
-          <div><div class="h3">{{ selected.name }}</div><div class="pf-asset__ticker">{{ selected.symbol }}{{ selected.isin ? ' · ' + selected.isin : '' }}</div></div>
+          <AssetAvatar :logo="selected.logo" :ticker="selected.ticker" :size="44" />
+          <div class="dh-text"><div class="h3">{{ selected.name }}</div><div class="pf-asset__ticker">{{ selected.symbol }}{{ selected.isin ? ' · ' + selected.isin : '' }}</div></div>
           <button class="pf-btn pf-btn--ghost pf-btn--sm icon-only" aria-label="Cerrar" @click="selected = null"><X :size="20" :stroke-width="1.75" /></button>
         </header>
         <div class="big-score"><span class="pf-num">{{ n1(selected.result.score) }}</span><span class="pill" :style="sig(selected.result.signal)">{{ selected.result.signal }}</span></div>
@@ -204,7 +208,7 @@ const currentYear = new Date().getFullYear().toString()
 .lg { border-top: 3px solid var(--c); white-space: nowrap; overflow: hidden; }
 .list-card { padding: var(--space-2) 0; overflow: hidden; }
 .rank { list-style: none; margin: 0; padding: 0; }
-.rank li { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(120px, 1.2fr) 44px 112px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); cursor: pointer; }
+.rank li { display: grid; grid-template-columns: 28px 32px minmax(0, 1.4fr) minmax(120px, 1.2fr) 44px 112px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); cursor: pointer; }
 .rank li:last-child { border-bottom: 0; }
 .rank li:hover { background: var(--surface-raised); }
 .rank li:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
@@ -228,7 +232,8 @@ const currentYear = new Date().getFullYear().toString()
 .drawer { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--surface-raised); box-shadow: var(--shadow-3); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); }
 .drawer > * { flex-shrink: 0; }
 .drawer p, .drawer .h3 { margin: 0; }
-.drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.drawer-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.dh-text { flex: 1; min-width: 0; }
 .big-score { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
 .big-score .pf-num { font-size: 40px; line-height: 48px; font-weight: 500; }
 .sec { margin-top: var(--space-4) !important; }
@@ -252,10 +257,10 @@ const currentYear = new Date().getFullYear().toString()
 .dy { font-size: 11px; color: var(--ink-subtle); }
 .skeleton { background: var(--surface); border-radius: var(--radius-lg); min-height: 480px; animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
-@media (max-width: 1199px) { .rank li { grid-template-columns: 28px minmax(0, 1.4fr) minmax(100px, 1fr) 44px 112px; } .yield { display: none; } }
+@media (max-width: 1199px) { .rank li { grid-template-columns: 28px 32px minmax(0, 1.4fr) minmax(100px, 1fr) 44px 112px; } .yield { display: none; } }
 @media (max-width: 699px) {
-  .rank li { grid-template-columns: 22px minmax(0, 1fr) 40px 100px; row-gap: var(--space-2); padding: var(--space-3); }
-  .meter { grid-column: 2 / -1; grid-row: 2; }
+  .rank li { grid-template-columns: 22px 32px minmax(0, 1fr) 40px 100px; row-gap: var(--space-2); padding: var(--space-3); }
+  .meter { grid-column: 3 / -1; grid-row: 2; }
   .name { font-size: 14px; }
   .drawer-backdrop { align-items: flex-end; }
   .drawer { height: auto; max-height: 90dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-6)); }

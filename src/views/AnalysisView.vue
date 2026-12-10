@@ -6,6 +6,8 @@ import { api } from '../lib/api'
 import { useView } from '../lib/useView'
 import { eur, pct } from '../lib/format'
 import CompareChart from '../components/CompareChart.vue'
+import RiskReturnChart from '../components/RiskReturnChart.vue'
+import LogoLoader from '../components/LogoLoader.vue'
 
 const route = useRoute(), router = useRouter()
 const { d, error, load } = useView('data/analysis', (r) => Array.isArray(r.series))
@@ -13,7 +15,11 @@ const TABS = [['rentabilidad', 'Rentabilidad'], ['riesgo', 'Riesgo'], ['diversif
 const tab = computed(() => (TABS.some((t) => t[0] === route.query.ver) ? route.query.ver : 'rentabilidad'))
 const setTab = (v) => router.replace({ query: { ...route.query, ver: v } })
 const period = ref('todo')
-const LIMIT = 0.10 // revisión de una posición a partir del 10 % (regla de Bitcoin en EL PLAN)
+const LIMIT_DEFAULT = 0.10
+const bench = ref((() => { try { return localStorage.getItem('pf-bench') || 'msci' } catch { return 'msci' } })())
+const setBench = (v) => { bench.value = v; try { localStorage.setItem('pf-bench', v) } catch {} }
+const benchName = computed(() => (bench.value === 'sp' ? 'S&P 500' : 'MSCI World'))
+const benchCol = computed(() => (bench.value === 'sp' ? 7 : 2))
 
 
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -27,9 +33,10 @@ const win = computed(() => {
   if (!d.value) return null
   const s = d.value.series
   const from = period.value === 'año' ? `${d.value.asOf.slice(0, 4)}-01-01` : period.value === '12m' ? new Date(Date.parse(d.value.asOf) - 365 * 864e5).toISOString().slice(0, 10) : s[0][0]
-  const sub = s.filter((p) => p[0] >= from && p[2] != null)
+  const c = benchCol.value
+  const sub = s.filter((p) => p[0] >= from && p[c] != null)
   const a = sub[0]
-  const points = sub.map((p) => ({ date: p[0], mine: (p[1] / a[1]) * 100, bench: (p[2] / a[2]) * 100 }))
+  const points = sub.map((p) => ({ date: p[0], mine: (p[1] / a[1]) * 100, bench: (p[c] / a[c]) * 100 }))
   const last = points.at(-1)
   return { from: a[0], points, mine: last.mine - 100, bench: last.bench - 100 }
 })
@@ -37,8 +44,8 @@ const returnsTitle = computed(() => {
   const x = win.value; if (!x) return ''
   const diff = x.mine - x.bench
   const since = period.value === 'año' ? 'este año' : period.value === '12m' ? 'en los últimos 12 meses' : `desde ${fmon(x.from)}`
-  if (Math.abs(diff) < 0.5) return `Vas a la par del MSCI World ${since}`
-  return `Vas ${pp(diff)} ${diff > 0 ? 'por delante' : 'por detrás'} del MSCI World ${since}`
+  if (Math.abs(diff) < 0.5) return `Vas a la par del ${benchName.value} ${since}`
+  return `Vas ${pp(diff)} ${diff > 0 ? 'por delante' : 'por detrás'} del ${benchName.value} ${since}`
 })
 const ddPoints = computed(() => d.value?.series.filter((p) => p[6] != null).map((p) => ({ date: p[0], mine: p[5] * 100, bench: p[6] * 100 })))
 const riskTitle = computed(() => {
@@ -48,14 +55,15 @@ const riskTitle = computed(() => {
 })
 
 // Diversificación
-const over = computed(() => d.value?.diversification.top.filter((p) => p.weight > LIMIT) ?? [])
+const LIMIT_ = computed(() => d.value?.positionMax ?? LIMIT_DEFAULT)
+const over = computed(() => d.value?.diversification.top.filter((p) => p.weight > LIMIT_.value) ?? [])
 const divTitle = computed(() => {
   const x = d.value?.diversification; if (!x) return ''
-  if (over.value.length === 1) return `${over.value[0].name === 'Bitcoin' ? 'Bitcoin' : over.value[0].ticker} pesa un ${w(over.value[0].weight)}, por encima del 10 %`
-  if (over.value.length > 1) return `${over.value.length} posiciones pesan más del 10 % cada una`
-  return `Ninguna posición pasa del 10 %; las 5 mayores suman el ${w(x.top5)}`
+  if (over.value.length === 1) return `${over.value[0].name === 'Bitcoin' ? 'Bitcoin' : over.value[0].ticker} pesa un ${w(over.value[0].weight)}, por encima del ${Math.round(LIMIT_.value * 100)} %`
+  if (over.value.length > 1) return `${over.value.length} posiciones pesan más del ${Math.round(LIMIT_.value * 100)} % cada una`
+  return `Ninguna posición pasa del ${Math.round(LIMIT_.value * 100)} %; las 5 mayores suman el ${w(x.top5)}`
 })
-const maxTop = computed(() => Math.max(LIMIT * 1.25, ...(d.value?.diversification.top.map((p) => p.weight) ?? [0])))
+const maxTop = computed(() => Math.max(LIMIT_.value * 1.25, ...(d.value?.diversification.top.map((p) => p.weight) ?? [0])))
 const blocks = computed(() => {
   const x = d.value?.diversification; if (!x) return []
   const first = (arr) => arr.find((g) => !/^Sin |Cripto|Global/.test(g.name)) ?? arr[0]
@@ -68,6 +76,15 @@ const blocks = computed(() => {
   ]
 })
 const unclassified = computed(() => d.value?.diversification.sector.find((g) => g.name === 'Sin sector'))
+
+// Mapa rentabilidad / riesgo
+const rrTitle = computed(() => {
+  const r = d.value?.riskReturn; if (!r) return ''
+  const ref = bench.value === 'sp' ? r.sp500 : r.msci
+  if (!ref) return 'Rentabilidad frente a riesgo en el último año'
+  const good = r.points.filter((p) => p.ret > ref.ret && p.vol < ref.vol)
+  return good.length ? `${good.length} de tus ${r.points.length} posiciones rindieron más que el ${benchName.value} con menos riesgo` : `Ninguna posición batió al ${benchName.value} con menos riesgo en el último año`
+})
 
 // Costes
 const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.costs.tax12m : 0))
@@ -98,19 +115,22 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
       <template v-if="tab === 'rentabilidad'">
         <div class="kpis">
           <div class="pf-card pf-stat"><p class="pf-overline">Tu cartera</p><p class="pf-stat__value" :class="`t-${win.mine >= 0 ? 'gain' : 'loss'}`">{{ pct(win.mine) }}</p><div class="pf-stat__meta">rentabilidad del periodo (TTWROR)</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">MSCI World</p><p class="pf-stat__value">{{ pct(win.bench) }}</p><div class="pf-stat__meta">{{ d.benchmark }}</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">{{ benchName }}</p><p class="pf-stat__value">{{ pct(win.bench) }}</p><div class="pf-stat__meta">{{ bench === 'sp' ? d.benchmarkSp : d.benchmark }}</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">Anualizada</p><p class="pf-stat__value">{{ d.returns.ttwrorAnnual == null ? '—' : pct(d.returns.ttwrorAnnual) }}</p><div class="pf-stat__meta">desde {{ fmon(d.start) }}, al año</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">TIR</p><p class="pf-stat__value">{{ pct(d.returns.irr) }}</p><div class="pf-stat__meta">anual, teniendo en cuenta cuándo aportas</div></div>
         </div>
         <div class="pf-card chart">
           <div class="chart-head">
             <h2 class="h3">{{ returnsTitle }}</h2>
+            <div class="pf-seg pf-seg--sm" role="group" aria-label="Comparar con">
+              <button v-for="b in [['msci', 'MSCI World'], ['sp', 'S&P 500']]" :key="b[0]" :aria-pressed="bench === b[0]" :disabled="b[0] === 'sp' && !d.benchmarkSp" @click="setBench(b[0])">{{ b[1] }}</button>
+            </div>
             <div class="pf-seg pf-seg--sm" role="group" aria-label="Periodo">
               <button v-for="p in [['todo', 'Todo'], ['12m', '12 meses'], ['año', 'Este año']]" :key="p[0]" :aria-pressed="period === p[0]" @click="period = p[0]">{{ p[1] }}</button>
             </div>
           </div>
-          <p class="body-sm muted"><span class="key key-a" /> Tu cartera &nbsp; <span class="key key-g" /> MSCI World · base 100 al inicio del periodo</p>
-          <CompareChart :points="win.points" mode="returns" />
+          <p class="body-sm muted"><span class="key key-a" /> Tu cartera &nbsp; <span class="key key-g" /> {{ benchName }} · base 100 al inicio del periodo</p>
+          <CompareChart :points="win.points" mode="returns" :bench-name="benchName" />
         </div>
         <div class="pf-card note-card">
           <p class="body">De los <b class="pf-num">{{ eur(d.returns.value, { decimals: 0 }) }}</b> que tienes en Trade Republic, <b class="pf-num">{{ eur(d.returns.contributed, { decimals: 0 }) }}</b> los has aportado tú y <b class="pf-num" :class="`t-${d.returns.gain >= 0 ? 'gain' : 'loss'}`">{{ eur(d.returns.gain, { decimals: 0, sign: true }) }}</b> los ha puesto el mercado.</p>
@@ -132,17 +152,28 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
           <div class="pf-card pf-stat"><p class="pf-overline">Distancia a máximos</p><p class="pf-stat__value">{{ pct(d.risk.fromPeak) }}</p><div class="pf-stat__meta">MSCI World {{ pct(d.risk.benchFromPeak) }}</div></div>
         </div>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> El efectivo de la cuenta cuenta como parte de la cartera, así que amortigua las caídas. Sin Bitcoin.</p>
+        <div v-if="d.riskReturn?.points?.length" class="pf-card chart">
+          <div class="chart-head">
+            <h2 class="h3">{{ rrTitle }}</h2>
+            <div class="pf-seg pf-seg--sm" role="group" aria-label="Índice de referencia">
+              <button v-for="b in [['msci', 'MSCI World'], ['sp', 'S&P 500']]" :key="b[0]" :aria-pressed="bench === b[0]" @click="setBench(b[0])">{{ b[1] }}</button>
+            </div>
+          </div>
+          <p class="body-sm muted">Cada burbuja es una posición (tamaño = peso). Las líneas discontinuas marcan el {{ benchName }}: arriba a la izquierda, lo que ha rendido más con menos sustos.</p>
+          <RiskReturnChart :data="d.riskReturn" :bench="bench" />
+          <p class="body-sm muted">Solo precio (sin dividendos) y posiciones con al menos un año de cotización.</p>
+        </div>
       </template>
 
       <!-- Diversificación -->
       <template v-else-if="tab === 'diversificacion'">
         <div class="pf-card chart">
           <h2 class="h3">{{ divTitle }}</h2>
-          <p class="body-sm muted">Las 10 mayores posiciones · la línea marca el 10 %, el peso a partir del cual EL PLAN pide revisar Bitcoin · las 5 mayores suman el {{ w(d.diversification.top5) }}</p>
+          <p class="body-sm muted">Las 10 mayores posiciones · la línea marca el peso máximo por posición de tus reglas ({{ Math.round(LIMIT_ * 100) }} %) · las 5 mayores suman el {{ w(d.diversification.top5) }}</p>
           <ul class="bars">
             <li v-for="p in d.diversification.top" :key="p.ticker">
               <span class="lbl"><b>{{ p.ticker }}</b> <span class="muted">{{ p.name }}</span></span>
-              <span class="track"><span class="fill" :class="{ hot: p.weight > LIMIT }" :style="{ width: `${(p.weight / maxTop) * 100}%` }" /><i class="limit" :style="{ left: `${(LIMIT / maxTop) * 100}%` }" /></span>
+              <span class="track"><span class="fill" :class="{ hot: p.weight > LIMIT_ }" :style="{ width: `${(p.weight / maxTop) * 100}%` }" /><i class="limit" :style="{ left: `${(LIMIT_ / maxTop) * 100}%` }" /></span>
               <span class="val pf-num">{{ w(p.weight) }}</span>
             </li>
           </ul>
@@ -183,7 +214,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
       </template>
     </template>
 
-    <template v-else><div class="kpis"><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /></div><div class="skeleton big" /></template>
+    <LogoLoader v-else label="Calculando el análisis" />
   </section>
 </template>
 
@@ -202,7 +233,8 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
 .chart { display: flex; flex-direction: column; gap: var(--space-2); }
 .chart .h3, .chart p { margin: 0; }
 .chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
-.pf-seg--sm button { height: 26px; font-size: 12px; }
+.pf-seg--sm button { height: 26px; font-size: 12px; white-space: nowrap; }
+.chart-head > div { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
 .key-g { border-top-color: var(--ink-subtle); }
 .key-l { border-top-color: var(--loss); }

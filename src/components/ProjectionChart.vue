@@ -17,7 +17,7 @@ const options = computed(() => {
     chart: { backgroundColor: 'transparent', height: 280, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
     title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
     xAxis: { type: 'datetime', lineColor: css('line'), tickColor: 'transparent', labels: { ...axis, format: '{value:%Y}' } },
-    yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: { ...axis, formatter() { return k(this.value) } },
+    yAxis: { opposite: true, softMax: props.planTarget * 1.05, title: { text: null }, gridLineColor: css('line'), labels: { ...axis, formatter() { return k(this.value) } },
       plotLines: [
         { value: props.goal, color: css('accent'), width: 1.5, dashStyle: 'Dash', zIndex: 3, label: { text: `Meta ${eur(props.goal, { decimals: 0, hide: false })}`, align: 'left', x: 4, y: -6, style: { color: css('accent'), fontSize: '11px' } } },
         { value: props.planTarget, color: css('ink-subtle'), width: 1, dashStyle: 'ShortDot', zIndex: 3, label: { text: `EL PLAN · ${eur(props.planTarget, { decimals: 0, hide: false })} a los 67`, align: 'left', x: 4, y: -6, style: { color: css('ink-subtle'), fontSize: '11px' } } },

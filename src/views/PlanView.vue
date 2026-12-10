@@ -1,15 +1,21 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CircleCheck, TriangleAlert, Info, ChartColumn } from 'lucide-vue-next'
 import { api } from '../lib/api'
 import { useView } from '../lib/useView'
 import { eur, pct } from '../lib/format'
 import { sig } from '../lib/signals'
 import ProjectionChart from '../components/ProjectionChart.vue'
+import AssetAvatar from '../components/AssetAvatar.vue'
+import LogoLoader from '../components/LogoLoader.vue'
 
 const { d, error, load } = useView('data/plan', (r) => Array.isArray(r.rows))
 
+const route = useRoute(), router = useRouter()
+const TABS = [['dca', 'DCA'], ['objetivo', 'Objetivo']]
+const tab = computed(() => (TABS.some((t) => t[0] === route.query.ver) ? route.query.ver : 'dca'))
+const setTab = (v) => router.replace({ query: { ...route.query, ver: v } })
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const monthName = (m) => (m ? MES[+m.slice(5, 7) - 1] : '')
 const monthYear = (m) => (m ? `${MES[+m.slice(5, 7) - 1].slice(0, 3)} ${m.slice(0, 4)}` : 'después de los 67')
@@ -29,8 +35,8 @@ const reviews = computed(() => d.value?.rules.filter((r) => !r.ok).length ?? 0)
 const by = computed(() => Object.fromEntries((d.value?.projection ?? []).map((s) => [s.name, s])))
 const projTitle = computed(() => {
   const b = by.value; if (!b.base) return ''
-  if (!b.base.goalDate) return `Con ${eur(d.value.budget.monthly, { decimals: 0, hide: false })} al mes no llegas a la meta antes de ${d.value.retireYear}`
-  return `Con ${eur(d.value.budget.monthly, { decimals: 0, hide: false })} al mes llegarías a ${eur(d.value.goal, { decimals: 0, hide: false })} en ${monthYear(b.base.goalDate)}`
+  if (!b.base.goalDate) return `Con ${eur(d.value.budget.contribution, { decimals: 0, hide: false })} al mes no llegas a la meta antes de ${d.value.retireYear}`
+  return `Con ${eur(d.value.budget.contribution, { decimals: 0, hide: false })} al mes llegarías a ${eur(d.value.goal, { decimals: 0, hide: false })} en ${monthYear(b.base.goalDate)}`
 })
 </script>
 
@@ -48,19 +54,26 @@ const projTitle = computed(() => {
     <div v-else-if="d && d.empty" class="pf-card empty"><h2 class="h2">Aún no hay datos</h2><RouterLink to="/ajustes" class="pf-btn pf-btn--primary">Sincronizar en Ajustes</RouterLink></div>
 
     <template v-else-if="d">
-      <div class="kpis">
+      <div class="toolbar">
+        <div class="pf-seg" role="tablist" aria-label="Apartado">
+          <button v-for="t in TABS" :key="t[0]" role="tab" :aria-pressed="tab === t[0]" :aria-selected="tab === t[0]" @click="setTab(t[0])">{{ t[1] }}</button>
+        </div>
+      </div>
+
+      <!-- DCA -->
+      <template v-if="tab === 'dca'">
+      <div class="kpis kpis-2">
         <div class="pf-card pf-stat"><p class="pf-overline">Este mes</p><p class="pf-stat__value">{{ eur(d.budget.assigned, { decimals: 0 }) }}</p><div class="pf-stat__meta">asignados de {{ eur(d.budget.thisMonth, { decimals: 0 }) }} disponibles · lo normal son {{ eur(d.budget.monthly, { decimals: 0 }) }}</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Lo que ya pone la cartera</p><p class="pf-stat__value">{{ eur(d.income.monthly) }}</p><div class="pf-stat__meta">al mes en dividendos e intereses, el {{ pct(d.income.share, { sign: false }) }} de tu aportación</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Meta {{ eur(d.goal, { decimals: 0, hide: false }) }}</p><p class="pf-stat__value">{{ by.base?.goalDate ? monthYear(by.base.goalDate) : '—' }}</p><div class="pf-stat__meta">escenario base · entre {{ monthYear(by.optimista?.goalDate) }} y {{ monthYear(by.prudente?.goalDate) }}</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">A los 67 ({{ d.retireYear }})</p><p class="pf-stat__value">{{ eur(by.base?.atRetirement, { decimals: 0 }) }}</p><div class="pf-stat__meta">unos {{ eur(by.base?.monthlyIncome, { decimals: 0 }) }} al mes retirando un 4 % al año</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Lo que ya pone la cartera</p><p class="pf-stat__value">{{ eur(d.income.monthly) }}</p><div class="pf-stat__meta">al mes en dividendos e intereses, el {{ pct(d.income.share, { sign: false }) }} de los {{ eur(d.budget.monthly, { decimals: 0, hide: false }) }} que sueles aportar</div></div>
       </div>
 
       <!-- Este mes -->
       <div class="pf-card block">
-        <h2 class="h3">{{ monthTitle }}</h2>
+        <h2 class="h3">Planes de inversión · {{ monthTitle }}</h2>
         <p class="body-sm muted">Reparto de la hoja DCA de tu Excel, con la señal de cada activo en el <RouterLink to="/ranking">Ranking</RouterLink></p>
         <ul v-if="d.rows.length" class="rows">
           <li v-for="r in d.rows" :key="r.isin ?? r.name">
+            <AssetAvatar :logo="r.logo" :ticker="r.ticker ?? ''" :dca="true" :size="32" />
             <span class="who"><span class="name">{{ r.name }}</span><span class="pf-asset__ticker">{{ r.ticker ?? '—' }} · pesa {{ w(r.weight) }}<template v-if="r.warn"> · <span class="t-warn">{{ r.warn }}</span></template></span></span>
             <span class="track"><span :style="{ width: `${(r.amount / maxAmount) * 100}%` }" /></span>
             <span class="amt pf-num">{{ eur(r.amount, { decimals: 0 }) }}</span>
@@ -70,7 +83,7 @@ const projTitle = computed(() => {
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> La compra se hace en el bróker; Plazafolio la verá en la siguiente sincronización.</p>
       </div>
 
-      <div class="cols">
+      <div>
         <!-- Oportunidades -->
         <div class="pf-card block">
           <h2 class="h3">{{ d.opportunities.length ? `${list(d.opportunities.slice(0, 3).map((o) => o.ticker))} ${d.opportunities.length === 1 ? 'está' : 'están'} en zona de compra y este mes no ${d.opportunities.length === 1 ? 'recibe' : 'reciben'} nada` : 'Nada fuera del plan está en zona de compra' }}</h2>
@@ -85,8 +98,33 @@ const projTitle = computed(() => {
           <RouterLink v-else-if="!d.hasRanking" to="/ranking" class="body-sm link"><ChartColumn :size="16" :stroke-width="1.75" /> Abre el Ranking para descargar las puntuaciones</RouterLink>
         </div>
 
-        <!-- Reglas -->
-        <div class="pf-card block">
+      </div>
+      <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> En los últimos 12 meses, ingresos menos retiradas de la cuenta de Trade Republic: {{ eur(d.contributed.last12, { decimals: 0 }) }} ({{ eur(d.contributed.monthlyAvg, { decimals: 0 }) }} al mes). La cuenta mezcla inversión y gasto, así que es una aproximación.</p>
+      </template>
+
+      <!-- OBJETIVO -->
+      <template v-else>
+      <div class="kpis kpis-2">
+        <div class="pf-card pf-stat"><p class="pf-overline">Meta {{ eur(d.goal, { decimals: 0, hide: false }) }}</p><p class="pf-stat__value">{{ by.base?.goalDate ? monthYear(by.base.goalDate) : '—' }}</p><div class="pf-stat__meta">escenario base · entre {{ monthYear(by.optimista?.goalDate) }} y {{ monthYear(by.prudente?.goalDate) }}</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">A los 67 ({{ d.retireYear }})</p><p class="pf-stat__value">{{ eur(by.base?.atRetirement, { decimals: 0 }) }}</p><div class="pf-stat__meta">unos {{ eur(by.base?.monthlyIncome, { decimals: 0 }) }} al mes retirando un {{ d.withdrawal }} % al año</div></div>
+      </div>
+
+      <!-- Proyección -->
+      <div class="pf-card block">
+        <h2 class="h3">{{ projTitle }}</h2>
+        <p class="body-sm muted"><span class="key key-a" /> Base, {{ by.base?.rate }} % al año &nbsp; <span class="key key-band" /> Entre prudente ({{ by.prudente?.rate }} %) y optimista ({{ by.optimista?.rate }} %) · aportando {{ eur(d.budget.contribution, { decimals: 0, hide: false }) }} al mes (lo disponible este mes) desde los {{ eur(d.total, { decimals: 0 }) }} de hoy</p>
+        <ProjectionChart :projection="d.projection" :goal="d.goal" :plan-target="d.planTarget" />
+        <div class="scen">
+          <div v-for="s in d.projection" :key="s.name" class="sc">
+            <p class="pf-overline">{{ s.name }} · {{ s.rate }} %</p>
+            <p class="pf-num v">{{ eur(s.atRetirement, { decimals: 0 }) }}</p>
+            <p class="body-sm muted">en {{ d.retireYear }} · meta {{ s.goalDate ? 'en ' + monthYear(s.goalDate) : 'no se alcanza antes de los 67' }} · {{ eur(d.planTarget, { decimals: 0, hide: false }) }} {{ s.planTargetDate ? 'en ' + monthYear(s.planTargetDate) : 'no se alcanzan antes de los 67' }}</p>
+          </div>
+        </div>
+        <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Solo aportando, sin rentabilidad, llegarías a {{ eur(d.contributedOnly, { decimals: 0 }) }}. Incluye Bitcoin. Escenarios sin inflación ni impuestos.</p>
+      </div>
+
+      <div class="pf-card block rules-card">
           <h2 class="h3">{{ reviews ? `${reviews} de ${d.rules.length} reglas de EL PLAN piden revisión` : 'Cumples todas las reglas de EL PLAN' }}</h2>
           <ul class="rules">
             <li v-for="r in d.rules" :key="r.name" :class="r.ok ? 'ok' : 'rev'">
@@ -95,28 +133,13 @@ const projTitle = computed(() => {
               <span class="pf-num val">{{ r.value }}</span>
             </li>
           </ul>
-        </div>
       </div>
 
-      <!-- Proyección -->
-      <div class="pf-card block">
-        <h2 class="h3">{{ projTitle }}</h2>
-        <p class="body-sm muted"><span class="key key-a" /> Base, 6 % al año &nbsp; <span class="key key-band" /> Entre prudente (4 %) y optimista (8 %) · aportando {{ eur(d.budget.monthly, { decimals: 0, hide: false }) }} al mes desde los {{ eur(d.total, { decimals: 0 }) }} de hoy</p>
-        <ProjectionChart :projection="d.projection" :goal="d.goal" :plan-target="d.planTarget" />
-        <div class="scen">
-          <div v-for="s in d.projection" :key="s.name" class="sc">
-            <p class="pf-overline">{{ s.name }} · {{ s.rate }} %</p>
-            <p class="pf-num v">{{ eur(s.atRetirement, { decimals: 0 }) }}</p>
-            <p class="body-sm muted">en {{ d.retireYear }} · meta en {{ monthYear(s.goalDate) }} · {{ eur(d.planTarget, { decimals: 0, hide: false }) }} en {{ monthYear(s.planTargetDate) }}</p>
-          </div>
-        </div>
-        <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Solo aportando, sin rentabilidad, llegarías a {{ eur(d.contributedOnly, { decimals: 0 }) }}. Incluye Bitcoin. Escenarios sin inflación ni impuestos.</p>
-      </div>
-
-      <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> En los últimos 12 meses, ingresos menos retiradas de la cuenta de Trade Republic: {{ eur(d.contributed.last12, { decimals: 0 }) }} ({{ eur(d.contributed.monthlyAvg, { decimals: 0 }) }} al mes). La cuenta mezcla inversión y gasto, así que es una aproximación.</p>
+      <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Las reglas, la meta y los escenarios se cambian en <RouterLink to="/ajustes">Ajustes</RouterLink>.</p>
+      </template>
     </template>
 
-    <template v-else><div class="kpis"><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /></div><div class="skeleton big" /></template>
+    <LogoLoader v-else label="Calculando tu plan" />
   </section>
 </template>
 
@@ -124,6 +147,7 @@ const projTitle = computed(() => {
 .plan { display: flex; flex-direction: column; gap: var(--space-4); }
 .page-title { margin-bottom: var(--space-2); }
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.toolbar .pf-seg button { white-space: nowrap; flex: none; }
 .kpis .pf-stat { min-width: 0; padding: var(--space-5); }
 .kpis .pf-stat .pf-overline { margin: 0; }
 .block { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -131,7 +155,7 @@ const projTitle = computed(() => {
 .block a { color: var(--accent); }
 .cols { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
 .rows, .opps, .rules { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
-.rows li { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(80px, 1fr) 56px 112px; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+.rows li { display: grid; grid-template-columns: 32px minmax(0, 1.6fr) minmax(80px, 1fr) 56px 112px; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
 .who { display: flex; flex-direction: column; min-width: 0; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
 .t-warn { color: var(--chart-2); }
@@ -156,10 +180,10 @@ const projTitle = computed(() => {
 .big { min-height: 380px; }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (min-width: 600px) { .scen { grid-template-columns: repeat(3, 1fr); } }
-@media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
+@media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } .kpis-2 { grid-template-columns: repeat(2, 1fr); } .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (max-width: 599px) {
   .kpis .pf-stat { padding: var(--space-4); }
-  .rows li { grid-template-columns: minmax(0, 1fr) 48px 96px; }
-  .rows .track { grid-column: 1 / -1; grid-row: 2; }
+  .rows li { grid-template-columns: 32px minmax(0, 1fr) 48px 96px; }
+  .rows .track { grid-column: 2 / -1; grid-row: 2; }
 }
 </style>

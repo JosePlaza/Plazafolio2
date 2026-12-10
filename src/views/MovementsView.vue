@@ -1,4 +1,5 @@
 <script setup>
+import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search, Info, CircleCheck, TriangleAlert, RefreshCw } from 'lucide-vue-next'
@@ -175,7 +176,7 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
       </div>
     </template>
 
-    <template v-else><div class="skeleton" /><div class="skeleton big" /></template>
+    <LogoLoader v-else label="Cargando tus movimientos" />
   </section>
 </template>
 

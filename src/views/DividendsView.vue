@@ -1,32 +1,76 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { RouterLink } from 'vue-router'
-import { CalendarClock } from 'lucide-vue-next'
-import { api } from '../lib/api'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { CalendarClock, CircleCheck } from 'lucide-vue-next'
+import { eur, pct, css } from '../lib/format'
 import { useView } from '../lib/useView'
-import { eur, pct } from '../lib/format'
-import IncomeChart from '../components/IncomeChart.vue'
+import AssetAvatar from '../components/AssetAvatar.vue'
+import YoyChart from '../components/YoyChart.vue'
+import CumulativeChart from '../components/CumulativeChart.vue'
+import PayHistoryChart from '../components/PayHistoryChart.vue'
+import LogoLoader from '../components/LogoLoader.vue'
 
-const { d, error, load } = useView('data/dividends', (r) => Array.isArray(r.months))
+const { d, error } = useView('data/dividends', (r) => Array.isArray(r.months))
+const route = useRoute(), router = useRouter()
+const TABS = [['resumen', 'Resumen'], ['proximos', 'Próximos cobros'], ['historial', 'Historial']]
+const tab = computed(() => (TABS.some((t) => t[0] === route.query.ver) ? route.query.ver : 'resumen'))
+const setTab = (v) => router.replace({ query: { ...route.query, ver: v } })
+const withInterest = ref((() => { try { return localStorage.getItem('pf-div-int') === '1' } catch { return false } })())
+const toggleInterest = () => { withInterest.value = !withInterest.value; try { localStorage.setItem('pf-div-int', withInterest.value ? '1' : '0') } catch {} }
 const showAll = ref(false)
 
-const fday = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const fdate = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
-const daysTo = (s) => Math.round((Date.parse(s) - Date.parse(d.value.asOf)) / 864e5)
-const chartTitle = computed(() => {
-  const x = d.value
-  if (!x) return ''
-  const diff = x.net12m ? (x.forward12m / x.net12m - 1) * 100 : null
-  const base = `Los próximos 12 meses cobrarás unos ${eur(x.forward12m, { decimals: 0 })} netos`
-  if (diff == null) return base
-  return Math.abs(diff) < 2 ? `${base}, lo mismo que en los últimos 12` : `${base}, un ${Math.abs(diff).toFixed(0)} % ${diff > 0 ? 'más' : 'menos'} que en los últimos 12`
+const year = computed(() => d.value?.asOf.slice(0, 4))
+const month = computed(() => Number(d.value?.asOf.slice(5, 7)))
+const yearOf = (y) => d.value?.yoy.find((x) => x.year === y)
+const sum = (a) => a.reduce((s, v) => s + (v ?? 0), 0)
+
+// Resumen: año en curso frente al anterior a estas alturas
+const yoyTitle = computed(() => {
+  const cur = yearOf(year.value), prev = yearOf(String(year.value - 1))
+  if (!cur) return ''
+  const pick = (y, upTo) => sum(y.div.slice(0, upTo)) + (withInterest.value ? sum(y.int.slice(0, upTo)) : 0)
+  const now = pick(cur, month.value)
+  const what = withInterest.value ? 'en dividendos e intereses' : 'en dividendos'
+  if (!prev || !pick(prev, month.value)) return `En ${year.value} llevas ${eur(now, { decimals: 0 })} ${what}`
+  const diff = (now / pick(prev, month.value) - 1) * 100
+  return `En ${year.value} llevas ${eur(now, { decimals: 0 })} ${what}, un ${Math.abs(diff).toFixed(0)} % ${diff >= 0 ? 'más' : 'menos'} que en ${year.value - 1} a estas alturas`
 })
-const bestMonth = computed(() => d.value && [...d.value.months].filter((m) => m.forecast).sort((a, b) => b.expected - a.expected)[0])
-const monthName = (m) => new Date(m + '-01').toLocaleDateString('es-ES', { month: 'long' })
-const upcomingTotal = computed(() => d.value?.upcoming.reduce((a, p) => a + p.net, 0) ?? 0)
-const maxShare = computed(() => d.value?.payers[0]?.share || 1)
-const history = computed(() => (showAll.value ? d.value.history : d.value.history.slice(0, 12)))
-const nextYear = computed(() => String(Number(d.value.asOf.slice(0, 4)) + 1))
+
+// Quién te paga: los 8 primeros y el resto en «Otros»
+const PALETTE = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'accent', 'chart-2', 'chart-3']
+const alloc = computed(() => {
+  const ps = d.value?.payers ?? []
+  const top = ps.slice(0, 8).map((p, i) => ({ name: p.ticker, share: p.share, net: p.net, color: css(PALETTE[i]) }))
+  const rest = ps.slice(8)
+  if (rest.length) top.push({ name: `Otros (${rest.length})`, share: sum(rest.map((p) => p.share)), net: sum(rest.map((p) => p.net)), color: css('chart-6') })
+  return top
+})
+
+// Próximos cobros
+const cumTitle = computed(() => {
+  const cur = yearOf(year.value), next = yearOf(String(+year.value + 1))
+  const tot = (y) => (y ? sum(y.div) + sum(y.int) + sum(y.est) + sum(y.estInt) : 0)
+  return next && tot(next) ? `${year.value} cerrará en unos ${eur(tot(cur), { decimals: 0 })} y ${+year.value + 1} rondará los ${eur(tot(next), { decimals: 0 })}` : `${year.value} cerrará en unos ${eur(tot(cur), { decimals: 0 })}`
+})
+const calendar = computed(() => {
+  if (!d.value) return []
+  const out = []
+  const [y0, m0] = d.value.asOf.split('-').map(Number)
+  for (let i = 0; i < 12; i++) {
+    const dt = new Date(Date.UTC(y0, m0 - 1 + i, 1)), key = dt.toISOString().slice(0, 7)
+    const paid = i === 0 ? d.value.history.filter((p) => p.date.startsWith(key)).map((p) => ({ ...p, paid: true })) : []
+    const items = [...paid, ...d.value.forecast.filter((f) => f.date.startsWith(key))].sort((a, b) => a.date.localeCompare(b.date))
+    out.push({ key, label: `${MES[dt.getUTCMonth()]}${dt.getUTCMonth() === 0 || i === 0 ? ' ' + dt.getUTCFullYear() : ''}`, items, total: sum(items.map((x) => x.net)) })
+  }
+  return out
+})
+const maxMonth = computed(() => Math.max(1, ...calendar.value.map((m) => m.total)))
+
+// Historial
+const history = computed(() => (showAll.value ? d.value.history : d.value.history.slice(0, 20)))
+const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.value.history.map((p) => p.net)), { decimals: 0 })} cobrados en dividendos desde ${fdate(d.value.history.at(-1).date)}` : 'Aún no has cobrado dividendos'))
 </script>
 
 <template>
@@ -43,126 +87,167 @@ const nextYear = computed(() => String(Number(d.value.asOf.slice(0, 4)) + 1))
     <div v-else-if="d && d.empty" class="pf-card empty"><h2 class="h2">Aún no hay datos</h2><RouterLink to="/ajustes" class="pf-btn pf-btn--primary">Sincronizar en Ajustes</RouterLink></div>
 
     <template v-else-if="d">
-      <!-- KPIs -->
-      <div class="kpis">
-        <div class="pf-card pf-stat"><p class="pf-overline">Cobrado 12 meses</p><p class="pf-stat__value">{{ eur(d.net12m) }}</p>
-          <div class="pf-stat__meta">neto · {{ eur(d.gross12m, { decimals: 0 }) }} bruto<template v-if="d.growth != null"> · <span :class="d.growth >= 0 ? 't-gain' : 't-loss'">{{ pct(d.growth) }}</span></template></div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Previsión 12 meses</p><p class="pf-stat__value">{{ eur(d.forward12m) }}</p>
-          <div class="pf-stat__meta">unos {{ eur(d.monthlyAvg) }} al mes · {{ d.payersCount }} pagadores</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value">{{ pct(d.yieldOnValue, { sign: false }) }}</p>
-          <div class="pf-stat__meta">neta sobre el valor actual · {{ pct(d.yieldOnCost, { sign: false }) }} sobre lo invertido</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Retenido 12 meses</p><p class="pf-stat__value">{{ eur(d.tax12m) }}</p>
-          <div class="pf-stat__meta">{{ pct(d.taxRate, { sign: false }) }} del bruto · intereses {{ eur(d.interest12m, { decimals: 0 }) }}</div></div>
-      </div>
-
-      <!-- Mes a mes -->
-      <div class="pf-card chart">
-        <h2 class="h3">{{ chartTitle }}</h2>
-        <p class="body-sm muted">
-          <span class="key key-a" /> Dividendos &nbsp; <span class="key key-b" /> Intereses &nbsp; <span class="key key-c" /> Previsto
-          <template v-if="bestMonth"> · el mes más fuerte será {{ monthName(bestMonth.month) }} ({{ eur(bestMonth.expected, { decimals: 0 }) }})</template>
-        </p>
-        <IncomeChart :months="d.months" />
-      </div>
-
-      <div class="cols">
-        <!-- Próximos cobros -->
-        <div class="pf-card block">
-          <div class="block-head"><h2 class="h3">Próximos cobros</h2><span class="body-sm muted">{{ eur(upcomingTotal) }} en 2 meses</span></div>
-          <ul v-if="d.upcoming.length" class="rows">
-            <li v-for="p in d.upcoming" :key="p.id + p.date">
-              <span class="date pf-num">{{ fday(p.date) }}</span>
-              <span class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }} · {{ daysTo(p.date) === 0 ? 'hoy' : `en ${daysTo(p.date)} días` }}</span></span>
-              <span class="pf-num">{{ eur(p.net) }}</span>
-            </li>
-          </ul>
-          <p v-else class="body-sm muted">No hay cobros previstos en los próximos dos meses.</p>
-          <p class="body-sm muted note"><CalendarClock :size="14" :stroke-width="1.75" aria-hidden="true" /> Fechas e importes estimados con tu último cobro y los títulos que tienes hoy.</p>
-        </div>
-
-        <!-- Quién paga -->
-        <div class="pf-card block">
-          <div class="block-head"><h2 class="h3">Quién te paga</h2><span class="body-sm muted">últimos 12 meses</span></div>
-          <ul class="rows payers">
-            <li v-for="p in d.payers.slice(0, 10)" :key="p.id">
-              <span class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }} · {{ p.count }} {{ p.count === 1 ? 'cobro' : 'cobros' }}{{ p.forward ? '' : ' · ya no la tienes' }}</span></span>
-              <span class="pf-num">{{ eur(p.net) }}</span>
-              <span class="bar"><span :style="{ width: `${(p.share / maxShare) * 100}%` }" :class="{ gone: !p.forward }" /></span>
-              <span class="share pf-num muted">{{ (p.share * 100).toFixed(1).replace('.', ',') }} %</span>
-            </li>
-          </ul>
+      <div class="toolbar">
+        <div class="pf-seg" role="tablist" aria-label="Apartado">
+          <button v-for="t in TABS" :key="t[0]" role="tab" :aria-pressed="tab === t[0]" :aria-selected="tab === t[0]" @click="setTab(t[0])">{{ t[1] }}</button>
         </div>
       </div>
 
-      <!-- Por año -->
-      <div class="pf-card list-card">
-        <div class="block-head pad"><h2 class="h3">Por año</h2></div>
-        <table class="pf-table">
-          <thead><tr><th>Año</th><th class="is-num">Bruto</th><th class="is-num">Retenido</th><th class="is-num">Neto</th><th class="is-num">Intereses</th></tr></thead>
-          <tbody>
-            <tr v-for="y in d.years" :key="y.year"><td class="pf-num">{{ y.year }}</td><td class="is-num">{{ eur(y.gross) }}</td><td class="is-num">{{ eur(y.tax) }}</td><td class="is-num">{{ eur(y.net) }}</td><td class="is-num">{{ eur(y.interest) }}</td></tr>
-            <tr class="muted-row"><td class="pf-num">Próx. 12 meses</td><td class="is-num">—</td><td class="is-num">—</td><td class="is-num">{{ eur(d.forward12m) }}</td><td class="is-num">—</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- RESUMEN -->
+      <template v-if="tab === 'resumen'">
+        <div class="kpis">
+          <div class="pf-card pf-stat"><p class="pf-overline">Cobrado 12 meses</p><p class="pf-stat__value">{{ eur(d.net12m) }}</p>
+            <div class="pf-stat__meta">neto · {{ eur(d.gross12m, { decimals: 0 }) }} bruto<template v-if="d.growth != null"> · <span :class="d.growth >= 0 ? 't-gain' : 't-loss'">{{ pct(d.growth) }}</span></template></div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Previsión 12 meses</p><p class="pf-stat__value">{{ eur(d.forward12m) }}</p>
+            <div class="pf-stat__meta">unos {{ eur(d.monthlyAvg) }} al mes · {{ d.payersCount }} pagadores</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value">{{ pct(d.yieldOnValue, { sign: false }) }}</p>
+            <div class="pf-stat__meta">neta sobre el valor actual · {{ pct(d.yieldOnCost, { sign: false }) }} sobre lo invertido</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Retenido 12 meses</p><p class="pf-stat__value">{{ eur(d.tax12m) }}</p>
+            <div class="pf-stat__meta">{{ pct(d.taxRate, { sign: false }) }} del bruto · intereses {{ eur(d.interest12m, { decimals: 0 }) }}</div></div>
+        </div>
 
-      <!-- Historial -->
-      <div class="pf-card list-card">
-        <div class="block-head pad"><h2 class="h3">Historial de cobros</h2><span class="body-sm muted">{{ d.history.length }} cobros</span></div>
-        <table class="pf-table hist">
-          <thead><tr><th>Fecha</th><th>Activo</th><th class="is-num col-x">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th></tr></thead>
-          <tbody>
-            <tr v-for="p in history" :key="p.id + p.date + p.net">
-              <td class="pf-num nowrap">{{ fdate(p.date) }}</td>
-              <td><div class="pf-asset__name">{{ p.name }}</div><div class="pf-asset__ticker">{{ p.ticker }}</div></td>
-              <td class="is-num col-x">{{ eur(p.gross) }}</td><td class="is-num col-x">{{ eur(p.tax) }}</td><td class="is-num">{{ eur(p.net) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <button v-if="d.history.length > 12" class="pf-btn pf-btn--ghost more" @click="showAll = !showAll">{{ showAll ? 'Ver menos' : `Ver los ${d.history.length} cobros` }}</button>
-      </div>
+        <div class="pf-card block">
+          <div class="block-head">
+            <h2 class="h3">{{ yoyTitle }}</h2>
+            <label class="switch body-sm"><input type="checkbox" role="switch" :checked="withInterest" @change="toggleInterest" /><span class="track" aria-hidden="true" />Incluir intereses</label>
+          </div>
+          <p class="body-sm muted">Cobros netos de cada mes por año · los meses que faltan, estimados con línea discontinua</p>
+          <YoyChart :yoy="d.yoy" :interest="withInterest" :year="year" />
+          <table class="pf-table years">
+            <thead><tr><th>Año</th><th class="is-num">Bruto</th><th class="is-num">Retenido</th><th class="is-num">Neto</th><th class="is-num">Intereses</th></tr></thead>
+            <tbody>
+              <tr v-for="y in [...d.years].reverse()" :key="y.year"><td class="pf-num">{{ y.year }}</td><td class="is-num">{{ eur(y.gross) }}</td><td class="is-num">{{ eur(y.tax) }}</td><td class="is-num">{{ eur(y.net) }}</td><td class="is-num">{{ eur(y.interest) }}</td></tr>
+              <tr class="muted-row"><td>Próximos 12 meses</td><td class="is-num">—</td><td class="is-num">—</td><td class="is-num">{{ eur(d.forward12m) }}</td><td class="is-num">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pf-card block">
+          <h2 class="h3">{{ d.payers[0] ? `${d.payers[0].ticker} pone el ${(d.payers[0].share * 100).toFixed(0)} % de tus dividendos` : 'Quién te paga' }}</h2>
+          <p class="body-sm muted">Quién te paga · reparto de lo cobrado en los últimos 12 meses</p>
+          <div class="pf-alloc__bar" role="img" aria-label="Reparto de dividendos por activo">
+            <span v-for="a in alloc" :key="a.name" :style="{ flex: a.share, background: a.color }" :title="`${a.name} ${(a.share * 100).toFixed(1)} %`" />
+          </div>
+          <ul class="pf-legend">
+            <li v-for="a in alloc" :key="a.name"><i :style="{ background: a.color }" />{{ a.name }}<b>{{ (a.share * 100).toFixed(1).replace('.', ',') }} %</b><em>{{ eur(a.net, { decimals: 0 }) }}</em></li>
+          </ul>
+          <div class="table-wrap">
+            <table class="pf-table">
+              <thead><tr><th>Activo</th><th class="is-num">Cobrado 12 m</th><th class="is-num col-x">Previsión 12 m</th><th class="is-num">Yield</th><th class="is-num">YoC</th></tr></thead>
+              <tbody><tr v-for="p in d.payers" :key="p.id">
+                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }} · {{ p.count }} {{ p.count === 1 ? 'cobro' : 'cobros' }}{{ p.value == null ? ' · vendida' : '' }}</span></div></div></td>
+                <td class="is-num">{{ eur(p.net) }}<div class="body-sm muted pf-num">{{ (p.share * 100).toFixed(1).replace('.', ',') }} %</div></td>
+                <td class="is-num col-x">{{ p.forward ? eur(p.forward) : '—' }}</td>
+                <td class="is-num">{{ p.yield != null ? pct(p.yield, { sign: false }) : '—' }}</td>
+                <td class="is-num">{{ p.yoc != null ? pct(p.yoc, { sign: false }) : '—' }}</td>
+              </tr></tbody>
+            </table>
+          </div>
+          <p class="body-sm muted">Yield y YoC con la previsión neta de los próximos 12 meses, sobre el valor actual y sobre lo que te costó.</p>
+        </div>
+      </template>
+
+      <!-- PRÓXIMOS COBROS -->
+      <template v-else-if="tab === 'proximos'">
+        <div class="pf-card block">
+          <h2 class="h3">{{ cumTitle }}</h2>
+          <p class="body-sm muted">Dividendos e intereses netos acumulados en cada año · continua: cobrado; discontinua: estimado</p>
+          <CumulativeChart :yoy="d.yoy" :year="year" :month="month" />
+        </div>
+        <div class="cal">
+          <div v-for="m in calendar" :key="m.key" class="pf-card month">
+            <div class="m-head"><span class="m-name">{{ m.label }}</span><span class="pf-num">{{ eur(m.total, { decimals: 0 }) }}</span></div>
+            <span class="m-bar"><span :style="{ width: `${(m.total / maxMonth) * 100}%` }" /></span>
+            <ul v-if="m.items.length">
+              <li v-for="p in m.items" :key="p.id + p.date" :class="{ paid: p.paid }">
+                <span class="day pf-num">{{ p.date.slice(8) }}</span>
+                <AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="22" />
+                <span class="tk">{{ p.ticker }}</span>
+                <CircleCheck v-if="p.paid" :size="14" :stroke-width="2" class="t-gain" aria-label="cobrado" />
+                <span class="pf-num amt">{{ p.paid ? '' : '≈ ' }}{{ eur(p.net) }}</span>
+              </li>
+            </ul>
+            <p v-else class="body-sm muted">Sin cobros previstos</p>
+          </div>
+        </div>
+        <p class="body-sm muted note"><CalendarClock :size="14" :stroke-width="1.75" aria-hidden="true" /> Fechas e importes estimados con tu último cobro de cada activo y los títulos que tienes hoy. Los del mes en curso con ✓ ya están cobrados.</p>
+      </template>
+
+      <!-- HISTORIAL -->
+      <template v-else>
+        <div class="pf-card block">
+          <h2 class="h3">{{ histTitle }}</h2>
+          <p class="body-sm muted"><span class="key key-a" /> Acumulado &nbsp; <span class="key key-c" /> Cobrado cada día</p>
+          <PayHistoryChart :history="d.history" />
+        </div>
+        <div class="pf-card list-card">
+          <table class="pf-table hist">
+            <thead><tr><th>Fecha</th><th>Activo</th><th class="is-num col-x">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th></tr></thead>
+            <tbody>
+              <tr v-for="p in history" :key="p.id + p.date + p.net">
+                <td class="pf-num nowrap">{{ fdate(p.date) }}</td>
+                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }}</span></div></div></td>
+                <td class="is-num col-x">{{ eur(p.gross) }}</td><td class="is-num col-x">{{ eur(p.tax) }}</td><td class="is-num">{{ eur(p.net) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <button v-if="d.history.length > 20" class="pf-btn pf-btn--ghost more" @click="showAll = !showAll">{{ showAll ? 'Ver menos' : `Ver los ${d.history.length} cobros` }}</button>
+        </div>
+      </template>
     </template>
 
-    <template v-else><div class="kpis"><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /><div class="skeleton" /></div><div class="skeleton big" /></template>
+    <LogoLoader v-else label="Calculando tus dividendos" />
   </section>
 </template>
 
 <style scoped>
 .dividends { display: flex; flex-direction: column; gap: var(--space-4); }
 .page-title { margin-bottom: var(--space-2); }
+.toolbar .pf-seg { overflow-x: auto; max-width: 100%; }
+.toolbar .pf-seg button { white-space: nowrap; flex: none; }
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .kpis .pf-stat { min-width: 0; padding: var(--space-5); }
 .kpis .pf-stat .pf-overline { margin: 0; }
 .t-gain { color: var(--gain); } .t-loss { color: var(--loss); }
-.chart, .block { display: flex; flex-direction: column; gap: var(--space-2); }
-.chart .h3, .chart p, .block .h3, .block p { margin: 0; }
-.key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; background: var(--chart-1); }
-.key-b { background: var(--chart-4); }
-.key-c { background: var(--accent-soft); border: 1px dashed var(--chart-1); }
-.cols { display: grid; grid-template-columns: 1fr; gap: var(--space-4); }
-.block-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
-.block-head .h3 { margin: 0; }
-.pad { padding: var(--space-3) var(--space-4) var(--space-2); }
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-.rows li:last-child { border-bottom: 0; }
-.date { color: var(--ink-muted); font-size: 13px; }
-.who { display: flex; flex-direction: column; min-width: 0; }
-.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.payers li { grid-template-columns: 1fr auto; row-gap: var(--space-1); }
-.bar { height: 6px; border-radius: var(--radius-full); background: var(--surface-sunken); }
-.bar span { display: block; height: 100%; border-radius: inherit; background: var(--chart-1); }
-.bar span.gone { background: var(--chart-6); }
-.share { font-size: 12px; text-align: right; }
-.note { display: flex; gap: var(--space-2); align-items: center; }
-.list-card { padding: var(--space-2) 0; overflow: hidden; }
+.block { display: flex; flex-direction: column; gap: var(--space-2); }
+.block .h3, .block p { margin: 0; }
+.block-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.switch { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; color: var(--ink-muted); user-select: none; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch .track { position: relative; width: 34px; height: 20px; border-radius: 999px; background: var(--surface-sunken); border: 1px solid var(--line-strong); transition: background .15s; }
+.switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-subtle); transition: transform .15s, background .15s; }
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + .track::after { transform: translateX(14px); background: var(--on-accent); }
+.switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
+.years { margin-top: var(--space-3); }
 .muted-row td { color: var(--ink-muted); }
+.pf-alloc__bar { margin-top: var(--space-2); }
+.pf-alloc__bar span { min-width: 3px; }
+.table-wrap { margin: var(--space-3) calc(var(--space-6) * -1) 0; }
+.who { display: flex; flex-direction: column; min-width: 0; }
+.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
+.cal { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+.month { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); }
+.month p { margin: 0; }
+.m-head { display: flex; justify-content: space-between; align-items: baseline; }
+.m-name { font-weight: 600; text-transform: capitalize; }
+.m-bar { height: 4px; border-radius: 999px; background: var(--surface-sunken); }
+.m-bar span { display: block; height: 100%; border-radius: inherit; background: var(--chart-1); }
+.month ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.month li { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; }
+.month li.paid { opacity: .75; }
+.day { width: 20px; color: var(--ink-subtle); font-size: 12px; }
+.tk { flex: 1; min-width: 0; font-weight: 500; }
+.amt { font-size: 12px; }
+.note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
+.note svg { flex: none; margin-top: 3px; }
+.key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
+.key-c { width: 8px; height: 10px; border: 0; background: var(--chart-6); vertical-align: -1px; }
+.list-card { padding: var(--space-2) 0; overflow: hidden; }
 .nowrap { white-space: nowrap; }
-.hist .pf-asset__name { max-width: 34ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .more { margin: var(--space-2) var(--space-4); }
-.skeleton { background: var(--surface); border-radius: var(--radius-lg); min-height: 96px; animation: pulse 1.4s ease-in-out infinite; }
-.big { min-height: 380px; }
-@keyframes pulse { 50% { opacity: .55; } }
-@media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
-@media (max-width: 599px) { .col-x { display: none; } .hist .pf-asset__name { max-width: 18ch; } .kpis .pf-stat { padding: var(--space-4); } }
+@media (min-width: 600px) { .cal { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1200px) { .cal { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 599px) { .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; } }
 </style>
