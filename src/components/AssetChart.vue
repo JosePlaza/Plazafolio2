@@ -5,7 +5,7 @@ import '../lib/highcharts'
 import { Chart } from 'highcharts-vue'
 import { css } from '../lib/format'
 
-const props = defineProps({ prices: Array, avg: Array, trades: Array, currency: { type: String, default: '€' } })
+const props = defineProps({ prices: Array, avg: Array, trades: Array, from: { type: String, default: null }, currency: { type: String, default: '€' } })
 const money = (v) => `${v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 const options = computed(() => {
   const x = (d) => Date.parse(d)
@@ -16,7 +16,7 @@ const options = computed(() => {
   return {
     chart: { backgroundColor: 'transparent', height: 300, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
     title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
-    xAxis: { type: 'datetime', lineColor: css('line'), tickColor: 'transparent', labels: { ...axis, format: '{value:%b %y}' } },
+    xAxis: { type: 'datetime', min: props.from ? x(props.from) : undefined, lineColor: css('line'), tickColor: 'transparent', labels: { ...axis, format: '{value:%b %y}' } },
     yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: { ...axis } },
     tooltip: { backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, xDateFormat: '%d %b %Y', shared: false,
       formatter() {
@@ -26,8 +26,8 @@ const options = computed(() => {
       } },
     plotOptions: { series: { animation: false, marker: { enabled: false } } },
     series: [
-      { type: 'line', name: 'Cotización', data: props.prices.map((p) => [x(p[0]), p[1]]), color: css('chart-1'), lineWidth: 2 },
-      { type: 'line', name: 'Precio medio', data: props.avg.map((p) => [x(p[0]), p[1]]), step: 'left', color: css('ink-subtle'), dashStyle: 'ShortDash', lineWidth: 1.5 },
+      { type: 'line', name: 'Cotización', data: props.prices.filter((p) => !props.from || p[0] >= props.from).map((p) => [x(p[0]), p[1]]), color: css('chart-1'), lineWidth: 2 },
+      { type: 'line', name: 'Precio medio', data: props.avg.map((p) => [x(p[0]), p[1]]), step: 'left', color: css('chart-yellow'), dashStyle: 'ShortDash', lineWidth: 2, zIndex: 2 },
       { type: 'scatter', name: 'Compra', data: pts('PURCHASE'), color: css('gain'), marker: { enabled: true, symbol: 'circle', lineColor: css('surface'), lineWidth: 1.5 } },
       { type: 'scatter', name: 'Venta', data: pts('SALE'), color: css('loss'), marker: { enabled: true, symbol: 'diamond', lineColor: css('surface'), lineWidth: 1.5 } },
     ],

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ChevronRight, ChevronDown, Check, Layers } from 'lucide-vue-next'
 import { api } from '../lib/api'
@@ -21,6 +21,16 @@ const fdate = (s) => (s ? new Date(s).toLocaleDateString('es-ES', { day: 'numeri
 const group = computed(() => d.value?.groups?.find((g) => g.id === d.value.groupId)?.name ?? 'Sin grupo')
 const buys = computed(() => d.value?.trades?.filter((t) => t.type === 'PURCHASE').length ?? 0)
 const vsAvg = computed(() => (d.value?.price && d.value?.avgCost ? (d.value.price / d.value.avgCost - 1) * 100 : null))
+const RANGES = [['compra', 'Desde la compra'], ['1', '1A'], ['3', '3A'], ['5', '5A'], ['todo', 'Todo']]
+const range = ref((() => { try { return localStorage.getItem('pf-asset-range') ?? '5' } catch { return '5' } })())
+watch(range, (v) => { try { localStorage.setItem('pf-asset-range', v) } catch {} })
+const rangeFrom = computed(() => {
+  if (!d.value) return null
+  if (range.value === 'todo') return null
+  if (range.value === 'compra') return d.value.firstBuy ? new Date(Date.parse(d.value.firstBuy) - 30 * 864e5).toISOString().slice(0, 10) : null
+  const t = new Date(Date.parse(d.value.asOf ?? new Date().toISOString().slice(0, 10))); t.setFullYear(t.getFullYear() - +range.value)
+  return t.toISOString().slice(0, 10)
+})
 const chartTitle = computed(() => {
   if (!d.value) return ''
   const n = `${buys.value} ${buys.value === 1 ? 'compra' : 'compras'}`
@@ -108,7 +118,10 @@ onUnmounted(() => document.removeEventListener('click', close))
       <div v-if="d.prices.length > 1" class="pf-card chart">
         <h2 class="h3">{{ chartTitle }}</h2>
         <p class="body-sm muted"><span class="key key-a" /> Cotización &nbsp; <span class="key key-avg" /> Tu precio medio &nbsp; <i class="dotk g" /> Compras (tamaño = importe) &nbsp; <i class="dotk l" /> Ventas</p>
-        <AssetChart :prices="d.prices" :avg="d.avg" :trades="d.trades" />
+        <div class="pf-seg range" role="group" aria-label="Periodo">
+          <button v-for="r in RANGES" :key="r[0]" :aria-pressed="range === r[0]" @click="range = r[0]">{{ r[1] }}</button>
+        </div>
+        <AssetChart :prices="d.prices" :avg="d.avg" :trades="d.trades" :from="rangeFrom" />
       </div>
 
       <div class="pf-card list-card">
@@ -156,7 +169,8 @@ onUnmounted(() => document.removeEventListener('click', close))
 .chart { display: flex; flex-direction: column; gap: var(--space-2); }
 .chart .h3, .chart p { margin: 0; }
 .key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
-.key-avg { border-top: 2px dashed var(--ink-subtle); }
+.key-avg { border-top: 2px dashed var(--chart-yellow); }
+.range { margin: var(--space-2) 0 var(--space-1); width: fit-content; max-width: 100%; overflow-x: auto; }
 .dotk { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
 .dotk.g { background: var(--gain); } .dotk.l { background: var(--loss); transform: rotate(45deg); border-radius: 1px; }
 .t-gain { color: var(--gain); } .t-loss { color: var(--loss); }

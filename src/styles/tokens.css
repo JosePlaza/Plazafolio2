@@ -33,6 +33,7 @@
   --chart-5: #b383e6;
   --chart-6: #8a93a8;
   --chart-green: #5f9e86;
+  --chart-yellow: #f2c94c;
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6);
@@ -72,6 +73,7 @@
   --chart-5: #7a3fae;
   --chart-6: #5d667a;
   --chart-green: #6a9e88;
+  --chart-yellow: #b8890b;
   --shadow-1: 0 1px 2px rgba(14, 17, 23, 0.06);
   --shadow-2: 0 8px 24px rgba(14, 17, 23, 0.10);
   --shadow-3: 0 24px 64px rgba(14, 17, 23, 0.16);
