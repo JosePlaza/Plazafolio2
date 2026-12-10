@@ -190,6 +190,7 @@ async function assign(groupId) {
 .page-title { margin-bottom: var(--space-2); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .toolbar .pf-seg { overflow-x: auto; max-width: 100%; }
+.toolbar .pf-seg button { white-space: nowrap; flex: none; }
 .group-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 80%); gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-1); scroll-snap-type: x mandatory; }
 .gcard { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); scroll-snap-align: start; }
 .gcard p { margin: 0; }

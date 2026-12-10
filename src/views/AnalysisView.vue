@@ -192,6 +192,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
 .page-title { margin-bottom: var(--space-2); }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .toolbar .pf-seg { overflow-x: auto; max-width: 100%; }
+.toolbar .pf-seg button { white-space: nowrap; flex: none; }
 .ranking-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--accent); text-decoration: none; font-weight: 500; }
 .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .kpis .pf-stat { min-width: 0; padding: var(--space-5); }
