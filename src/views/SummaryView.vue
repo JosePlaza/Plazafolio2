@@ -1,21 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Eye, EyeOff, TrendingUp, TrendingDown } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { useView } from '../lib/useView'
 import { eur, pct, tone, privateMode, togglePrivate } from '../lib/format'
 import HeatMap from '../components/HeatMap.vue'
 import EvolutionChart from '../components/EvolutionChart.vue'
 
-const d = ref(null)
-const error = ref(null)
-onMounted(async () => {
-  try {
-    const r = await api('data/summary')
-    if (!r.empty && (r.total == null || !r.goal)) throw new Error('La respuesta del servidor no tiene el formato esperado')
-    d.value = r
-  } catch (e) { error.value = e }
-})
+const { d, error, load } = useView('data/summary', (r) => !(r.total == null || !r.goal))
 
 const intPart = (n) => eur(Math.trunc(n), { decimals: 0 }).replace(' €', '')
 const cents = (n) => (privateMode.value ? '' : ',' + Math.abs(n).toFixed(2).split('.')[1] + ' €')

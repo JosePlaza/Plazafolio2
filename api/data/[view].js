@@ -1,14 +1,13 @@
-// Una sola función para todos los datos de las vistas (el plan Hobby de Vercel admite como máximo 12 funciones)
-import summary from '../../lib/routes/data/summary.js'
-import portfolio from '../../lib/routes/data/portfolio.js'
-import dividends from '../../lib/routes/data/dividends.js'
-import analysis from '../../lib/routes/data/analysis.js'
-import plan from '../../lib/routes/data/plan.js'
+// Datos de las vistas, ya calculados (tabla view_cache). Una sola función: el plan Hobby de Vercel admite 12.
+import { requireOwner } from '../../lib/server/session.js'
+import { VIEWS, readView } from '../../lib/server/views.js'
 
-const routes = { summary, portfolio, dividends, analysis, plan }
-
-export default function handler(req, res) {
-  const route = routes[req.query.view]
-  if (!route) return res.status(404).json({ error: 'Esta vista no existe' })
-  return route(req, res)
+export default async function handler(req, res) {
+  if (!requireOwner(req, res)) return
+  const name = req.query.view
+  if (!VIEWS.includes(name)) return res.status(404).json({ error: 'Esta vista no existe' })
+  try {
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(200).json(await readView(name))
+  } catch (e) { res.status(500).json({ error: e.message }) }
 }

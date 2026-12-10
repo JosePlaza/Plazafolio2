@@ -1,25 +1,17 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { X, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { useView } from '../lib/useView'
 import { eur, pct, tone, privateMode } from '../lib/format'
 
-const d = ref(null)
-const error = ref(null)
+const { d, error, load } = useView('data/portfolio', (r) => Array.isArray(r.positions))
 const by = ref((() => { try { return localStorage.getItem('pf-cartera-by') || 'group' } catch { return 'group' } })())
 const selected = ref(null)
 const showClosed = ref(false)
 const saving = ref(false)
 
-onMounted(load)
-async function load() {
-  try {
-    const r = await api('data/portfolio')
-    if (!r.empty && !Array.isArray(r.positions)) throw new Error('La respuesta del servidor no tiene el formato esperado')
-    d.value = r
-  } catch (e) { error.value = e }
-}
 function setBy(v) { by.value = v; try { localStorage.setItem('pf-cartera-by', v) } catch {} }
 
 const MODES = [['group', 'Grupo'], ['class', 'Clase'], ['sector', 'Sector'], ['region', 'Región']]

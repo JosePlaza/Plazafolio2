@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { RefreshCw, FileSpreadsheet, LogOut, CircleCheck, TriangleAlert } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { clearViewCache } from '../lib/useView'
 import { pickFiles } from '../lib/picker'
 
 const route = useRoute()
@@ -49,7 +50,7 @@ async function sync(force = false) {
       : { ok: true, text: `Sincronizado: ${r.summary.posiciones} posiciones, ${r.summary.movimientos} movimientos, patrimonio ${eur(r.summary.patrimonio)}.` }
   } catch (e) { message.value = { ok: false, text: e.message } } finally { busy.value = ''; await load() }
 }
-async function signOut() { await api('session', { method: 'DELETE' }); await load() }
+async function signOut() { await api('session', { method: 'DELETE' }); clearViewCache(); await load() }
 function setTheme(t) {
   theme.value = t
   try { localStorage.setItem('pf-theme', t) } catch {}

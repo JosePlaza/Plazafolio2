@@ -1,21 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CalendarClock } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { useView } from '../lib/useView'
 import { eur, pct } from '../lib/format'
 import IncomeChart from '../components/IncomeChart.vue'
 
-const d = ref(null)
-const error = ref(null)
+const { d, error, load } = useView('data/dividends', (r) => Array.isArray(r.months))
 const showAll = ref(false)
-onMounted(async () => {
-  try {
-    const r = await api('data/dividends')
-    if (!r.empty && !Array.isArray(r.months)) throw new Error('La respuesta del servidor no tiene el formato esperado')
-    d.value = r
-  } catch (e) { error.value = e }
-})
 
 const fday = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const fdate = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })

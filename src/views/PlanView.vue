@@ -1,21 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CircleCheck, TriangleAlert, Info, ChartColumn } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { useView } from '../lib/useView'
 import { eur, pct } from '../lib/format'
 import { sig } from '../lib/signals'
 import ProjectionChart from '../components/ProjectionChart.vue'
 
-const d = ref(null)
-const error = ref(null)
-onMounted(async () => {
-  try {
-    const r = await api('data/plan')
-    if (!r.empty && !Array.isArray(r.rows)) throw new Error('La respuesta del servidor no tiene el formato esperado')
-    d.value = r
-  } catch (e) { error.value = e }
-})
+const { d, error, load } = useView('data/plan', (r) => Array.isArray(r.rows))
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const monthName = (m) => (m ? MES[+m.slice(5, 7) - 1] : '')

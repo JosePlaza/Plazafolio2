@@ -2,12 +2,17 @@
 import { requireOwner } from '../lib/server/session.js'
 import { db, ok } from '../lib/server/supabase.js'
 import { loadUniverse, refreshRanking } from '../lib/ranking/refresh.js'
+import { buildViews } from '../lib/server/views.js'
 
 export default async function handler(req, res) {
   if (!requireOwner(req, res)) return
   res.setHeader('Cache-Control', 'no-store')
   try {
-    if (req.method === 'POST') return res.status(200).json(await refreshRanking({ force: req.query.force === '1', deadline: Date.now() + 45000 }))
+    if (req.method === 'POST') {
+      const r = await refreshRanking({ force: req.query.force === '1', deadline: Date.now() + 40000 })
+      if (!r.remaining && r.processed) await buildViews(['plan']) // el Plan usa las señales del Ranking
+      return res.status(200).json(r)
+    }
     const [universe, rows, groups] = await Promise.all([
       loadUniverse(),
       db().from('rankings').select('date, security_id, score, signal, breakdown').order('date', { ascending: false }).limit(1000).then(ok),

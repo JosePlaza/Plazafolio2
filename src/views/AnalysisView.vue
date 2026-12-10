@@ -1,27 +1,20 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ChartColumn, ChevronRight, Info } from 'lucide-vue-next'
 import { api } from '../lib/api'
+import { useView } from '../lib/useView'
 import { eur, pct } from '../lib/format'
 import CompareChart from '../components/CompareChart.vue'
 
 const route = useRoute(), router = useRouter()
-const d = ref(null)
-const error = ref(null)
+const { d, error, load } = useView('data/analysis', (r) => Array.isArray(r.series))
 const TABS = [['rentabilidad', 'Rentabilidad'], ['riesgo', 'Riesgo'], ['diversificacion', 'Diversificación'], ['costes', 'Costes']]
 const tab = computed(() => (TABS.some((t) => t[0] === route.query.ver) ? route.query.ver : 'rentabilidad'))
 const setTab = (v) => router.replace({ query: { ...route.query, ver: v } })
 const period = ref('todo')
 const LIMIT = 0.10 // revisión de una posición a partir del 10 % (regla de Bitcoin en EL PLAN)
 
-onMounted(async () => {
-  try {
-    const r = await api('data/analysis')
-    if (!r.empty && !Array.isArray(r.series)) throw new Error('La respuesta del servidor no tiene el formato esperado')
-    d.value = r
-  } catch (e) { error.value = e }
-})
 
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 const fmon = (s) => `${MES[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}`

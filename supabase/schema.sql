@@ -176,3 +176,13 @@ begin
   end loop;
 end $$;
 -- google_credentials y app_owner no tienen políticas: solo el service role los toca.
+
+-- Vistas precalculadas (Resumen, Cartera, Dividendos, Análisis, Plan): las escribe el servidor al sincronizar
+create table if not exists view_cache (
+  name text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table view_cache enable row level security;
+drop policy if exists owner_read on view_cache;
+create policy owner_read on view_cache for select using (is_owner());
