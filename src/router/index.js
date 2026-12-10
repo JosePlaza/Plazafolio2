@@ -17,7 +17,7 @@ export const sections = [
 export default createRouter({
   history: createWebHistory(),
   routes: [
-    ...sections.map((s) => ({ path: s.path, name: s.name, component: s.name === 'ajustes' ? Settings : s.name === 'resumen' ? () => import('../views/SummaryView.vue') : Section, meta: s })),
+    ...sections.map((s) => ({ path: s.path, name: s.name, component: s.name === 'ajustes' ? Settings : s.name === 'resumen' ? () => import('../views/SummaryView.vue') : s.name === 'cartera' ? () => import('../views/PortfolioView.vue') : Section, meta: s })),
     { path: '/privacidad', name: 'privacidad', component: Privacy, meta: { label: 'Privacidad' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
