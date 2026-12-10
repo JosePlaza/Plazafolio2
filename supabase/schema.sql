@@ -108,6 +108,9 @@ create table if not exists snapshots (
   contributed numeric,                 -- aportado acumulado
   positions jsonb not null
 );
+-- Añadido para el Ranking: ticker del Excel (candidatos que no están en PP)
+alter table if exists excel_assets add column if not exists ticker text;
+
 create table if not exists rankings (
   date date not null,
   security_id text not null,

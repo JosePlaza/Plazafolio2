@@ -98,7 +98,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
         <div class="pf-seg" role="tablist" aria-label="Apartado">
           <button v-for="t in TABS" :key="t[0]" role="tab" :aria-pressed="tab === t[0]" :aria-selected="tab === t[0]" @click="setTab(t[0])">{{ t[1] }}</button>
         </div>
-        <RouterLink to="/analisis/ranking" class="ranking-link body-sm"><ChartColumn :size="16" :stroke-width="1.75" /> Ranking <ChevronRight :size="16" :stroke-width="1.75" /></RouterLink>
+        <RouterLink to="/ranking" class="ranking-link body-sm"><ChartColumn :size="16" :stroke-width="1.75" /> Ranking <ChevronRight :size="16" :stroke-width="1.75" /></RouterLink>
       </div>
 
       <!-- Rentabilidad -->

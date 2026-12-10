@@ -220,6 +220,7 @@ async function assign(groupId) {
 .closed-toggle .h3 { margin: 0; }
 .drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: var(--overlay); display: flex; justify-content: flex-end; }
 .drawer { width: min(var(--layout-drawer), 100%); height: 100%; overflow-y: auto; background: var(--surface-raised); box-shadow: var(--shadow-3); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
+.drawer > * { flex-shrink: 0; }
 .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
 .drawer-head .h3, .drawer .h3 { margin: 0; }
 .drawer-value { margin: var(--space-2) 0 0; font-size: 32px; line-height: 40px; font-weight: 500; }

@@ -29,7 +29,7 @@ export default defineConfig({
           { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
         shortcuts: [
-          { name: 'Ranking', url: '/analisis/ranking', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
+          { name: 'Ranking', url: '/ranking', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
           { name: 'Dividendos', url: '/dividendos', icons: [{ src: 'pwa-192.png', sizes: '192x192' }] },
         ],
       },
