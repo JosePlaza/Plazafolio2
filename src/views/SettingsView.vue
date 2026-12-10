@@ -25,7 +25,7 @@ onMounted(async () => {
   if (q.drive === 'conectado') message.value = { ok: true, text: 'Google Drive conectado. Ahora elige tus archivos.' }
   if (q.drive === 'error') message.value = { ok: false, text: q.motivo || 'No se pudo conectar con Google' }
   if (q.drive === 'cancelado') message.value = { ok: false, text: 'Has cancelado la conexión con Google.' }
-  await load()
+  try { await load() } catch (e) { session.value = { signedIn: false }; message.value = { ok: false, text: e.message } }
 })
 
 const hasFiles = computed(() => state.value?.sources?.some((s) => s.kind === 'portfolio_performance'))

@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "import:local": "node scripts/import-local.js",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "dev:api": "vercel dev --listen 3000"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.101.1",

@@ -22,7 +22,8 @@ App de **solo lectura y análisis** de la cartera. Lee el archivo de Portfolio P
 ## Comandos
 ```bash
 npm install
-npm run dev            # app en local
+npm run dev            # solo la interfaz (sin /api: las secciones con datos no cargan)
+npm run dev:api        # interfaz + funciones del servidor en http://localhost:3000 (requiere `npx vercel login` y `npx vercel link` una vez)
 npm run import:local   # prueba el importador con fixtures/ y deja out/snapshot.json
 npm run build          # compila la PWA en dist/
 ```
