@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import Highcharts from '../lib/highcharts'
 import 'highcharts/highcharts-more'
 import { Chart } from 'highcharts-vue'
-import { css, eur } from '../lib/format'
+import { css, eur, brandGradient } from '../lib/format'
 
 const props = defineProps({ projection: Array, goal: Number, planTarget: Number })
 const options = computed(() => {
@@ -23,11 +23,11 @@ const options = computed(() => {
         { value: props.planTarget, color: css('ink-subtle'), width: 1, dashStyle: 'ShortDot', zIndex: 3, label: { text: `EL PLAN · ${eur(props.planTarget, { decimals: 0, hide: false })} a los 67`, align: 'left', x: 4, y: -6, style: { color: css('ink-subtle'), fontSize: '11px' } } },
       ] },
     tooltip: { shared: true, backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, xDateFormat: '%b %Y',
-      pointFormatter() { return this.low != null ? `<span style="color:${css('chart-1')}">●</span> Entre ${eur(this.low, { decimals: 0 })} y ${eur(this.high, { decimals: 0 })}<br>` : `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${eur(this.y, { decimals: 0 })}</b><br>` } },
+      pointFormatter() { return this.low != null ? `<span style="color:${css('chart-1')}">●</span> Entre ${eur(this.low, { decimals: 0 })} y ${eur(this.high, { decimals: 0 })}<br>` : `<span style="color:${typeof this.color === 'string' ? this.color : css('brand-magenta')}">●</span> ${this.series.name}: <b>${eur(this.y, { decimals: 0 })}</b><br>` } },
     plotOptions: { series: { marker: { enabled: false }, animation: false } },
     series: [
       { type: 'arearange', name: 'Prudente – optimista', data: by.prudente.points.map((p, i) => [x(p[0]), p[1], by.optimista.points[i][1]]), color: css('chart-1'), fillOpacity: 0.14, lineWidth: 0 },
-      { type: 'line', name: 'Base (6 %)', color: css('chart-1'), lineWidth: 2,
+      { type: 'line', name: 'Base (6 %)', color: brandGradient(), lineWidth: 3, zIndex: 2,
         data: by.base.points.map((p) => ({ x: x(p[0]), y: p[1], marker: hit && p[0] >= hit && !by.base.points.some((q) => q[0] < p[0] && q[0] >= hit) ? { enabled: true, radius: 5, fillColor: css('accent'), lineColor: css('surface'), lineWidth: 2 } : undefined })) },
     ],
   }

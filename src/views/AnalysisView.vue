@@ -129,7 +129,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
               <button v-for="p in [['todo', 'Todo'], ['12m', '12 meses'], ['año', 'Este año']]" :key="p[0]" :aria-pressed="period === p[0]" @click="period = p[0]">{{ p[1] }}</button>
             </div>
           </div>
-          <p class="body-sm muted"><span class="key key-a" /> Tu cartera &nbsp; <span class="key key-g" /> {{ benchName }} · base 100 al inicio del periodo</p>
+          <p class="body-sm muted"><span class="key-grad" /> Tu cartera &nbsp; <span class="key key-g" /> {{ benchName }} · base 100 al inicio del periodo</p>
           <CompareChart :points="win.points" mode="returns" :bench-name="benchName" />
         </div>
         <div class="pf-card note-card">

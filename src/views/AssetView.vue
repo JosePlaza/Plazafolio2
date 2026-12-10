@@ -24,12 +24,18 @@ const vsAvg = computed(() => (d.value?.price && d.value?.avgCost ? (d.value.pric
 const RANGES = [['compra', 'Desde la compra'], ['1', '1A'], ['3', '3A'], ['5', '5A'], ['todo', 'Todo']]
 const range = ref((() => { try { return localStorage.getItem('pf-asset-range') ?? '5' } catch { return '5' } })())
 watch(range, (v) => { try { localStorage.setItem('pf-asset-range', v) } catch {} })
+const yearsAgo = (n) => { const t = new Date(Date.parse(d.value?.asOf ?? new Date().toISOString().slice(0, 10))); t.setFullYear(t.getFullYear() - n); return t.toISOString().slice(0, 10) }
+// Solo los periodos para los que hay cotizaciones (PP no siempre guarda años de histórico)
+const ranges = computed(() => {
+  const oldest = d.value?.prices?.[0]?.[0]
+  return oldest ? RANGES.filter((r) => !/^\d+$/.test(r[0]) || oldest <= yearsAgo(+r[0])) : RANGES
+})
+const curRange = computed(() => (ranges.value.some((r) => r[0] === range.value) ? range.value : 'todo'))
 const rangeFrom = computed(() => {
   if (!d.value) return null
-  if (range.value === 'todo') return null
-  if (range.value === 'compra') return d.value.firstBuy ? new Date(Date.parse(d.value.firstBuy) - 30 * 864e5).toISOString().slice(0, 10) : null
-  const t = new Date(Date.parse(d.value.asOf ?? new Date().toISOString().slice(0, 10))); t.setFullYear(t.getFullYear() - +range.value)
-  return t.toISOString().slice(0, 10)
+  if (curRange.value === 'todo') return null
+  if (curRange.value === 'compra') return d.value.firstBuy ? new Date(Date.parse(d.value.firstBuy) - 30 * 864e5).toISOString().slice(0, 10) : null
+  return yearsAgo(+curRange.value)
 })
 const chartTitle = computed(() => {
   if (!d.value) return ''
@@ -119,7 +125,7 @@ onUnmounted(() => document.removeEventListener('click', close))
         <h2 class="h3">{{ chartTitle }}</h2>
         <p class="body-sm muted"><span class="key key-a" /> Cotización &nbsp; <span class="key key-avg" /> Tu precio medio &nbsp; <i class="dotk g" /> Compras (tamaño = importe) &nbsp; <i class="dotk l" /> Ventas</p>
         <div class="pf-seg range" role="group" aria-label="Periodo">
-          <button v-for="r in RANGES" :key="r[0]" :aria-pressed="range === r[0]" @click="range = r[0]">{{ r[1] }}</button>
+          <button v-for="r in ranges" :key="r[0]" :aria-pressed="curRange === r[0]" @click="range = r[0]">{{ r[1] }}</button>
         </div>
         <AssetChart :prices="d.prices" :avg="d.avg" :trades="d.trades" :from="rangeFrom" />
       </div>

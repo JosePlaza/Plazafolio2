@@ -113,13 +113,17 @@ const projTitle = computed(() => {
       <!-- Proyección -->
       <div class="pf-card block">
         <h2 class="h3">{{ projTitle }}</h2>
-        <p class="body-sm muted"><span class="key key-a" /> Base, {{ by.base?.rate }} % al año &nbsp; <span class="key key-band" /> Entre prudente ({{ by.prudente?.rate }} %) y optimista ({{ by.optimista?.rate }} %) · aportando {{ eur(d.budget.contribution, { decimals: 0, hide: false }) }} al mes (lo disponible este mes) desde los {{ eur(d.total, { decimals: 0 }) }} de hoy</p>
+        <p class="body-sm muted"><span class="key-grad" /> Base, {{ by.base?.rate }} % al año &nbsp; <span class="key key-band" /> Entre prudente ({{ by.prudente?.rate }} %) y optimista ({{ by.optimista?.rate }} %) · aportando {{ eur(d.budget.contribution, { decimals: 0, hide: false }) }} al mes (lo disponible este mes) desde los {{ eur(d.total, { decimals: 0 }) }} de hoy</p>
         <ProjectionChart :projection="d.projection" :goal="d.goal" :plan-target="d.planTarget" />
         <div class="scen">
-          <div v-for="s in d.projection" :key="s.name" class="sc">
-            <p class="pf-overline">{{ s.name }} · {{ s.rate }} %</p>
+          <div v-for="s in d.projection" :key="s.name" class="sc" :class="{ 'sc-base': s.name === 'base' }">
+            <div class="sc-head"><span class="pf-overline">{{ s.name }}</span><span class="sc-rate pf-num">{{ s.rate }} % anual</span></div>
             <p class="pf-num v">{{ eur(s.atRetirement, { decimals: 0 }) }}</p>
-            <p class="body-sm muted">en {{ d.retireYear }} · meta {{ s.goalDate ? 'en ' + monthYear(s.goalDate) : 'no se alcanza antes de los 67' }} · {{ eur(d.planTarget, { decimals: 0, hide: false }) }} {{ s.planTargetDate ? 'en ' + monthYear(s.planTargetDate) : 'no se alcanzan antes de los 67' }}</p>
+            <p class="body-sm muted sc-when">a los 67, en {{ d.retireYear }}</p>
+            <dl class="sc-goals">
+              <div><dt>Meta {{ eur(d.goal, { decimals: 0, hide: false }) }}</dt><dd :class="s.goalDate ? 't-gain' : 'muted'">{{ s.goalDate ? monthYear(s.goalDate) : 'Después de los 67' }}</dd></div>
+              <div><dt>EL PLAN {{ eur(d.planTarget, { decimals: 0, hide: false }) }}</dt><dd :class="s.planTargetDate ? 't-gain' : 'muted'">{{ s.planTargetDate ? monthYear(s.planTargetDate) : 'Después de los 67' }}</dd></div>
+            </dl>
           </div>
         </div>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Solo aportando, sin rentabilidad, llegarías a {{ eur(d.contributedOnly, { decimals: 0 }) }}. Incluye Bitcoin. Escenarios sin inflación ni impuestos.</p>
@@ -173,9 +177,21 @@ const projTitle = computed(() => {
 .link { display: inline-flex; gap: var(--space-1); align-items: center; text-decoration: none; }
 .key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
 .key-band { height: 10px; border: 0; background: var(--accent-soft); vertical-align: -1px; }
-.scen { display: grid; grid-template-columns: 1fr; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+.scen { display: grid; grid-template-columns: 1fr; gap: var(--space-3); margin-top: var(--space-5); }
+.sc { position: relative; overflow: hidden; padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--line); }
+.sc-base { border-color: color-mix(in srgb, var(--brand-violet) 45%, var(--line)); }
+.sc-base::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--brand-orange), var(--brand-coral), var(--brand-magenta), var(--brand-violet), var(--brand-blue)); }
 .sc p { margin: 0; }
-.sc .v { font-size: 20px; line-height: 28px; }
+.sc-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.sc-rate { font-size: 13px; color: var(--ink-muted); }
+.sc .v { font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -.02em; margin-top: var(--space-3); color: var(--ink); }
+.sc-when { margin-top: 2px !important; }
+.sc-goals { margin: var(--space-4) 0 0; display: flex; flex-direction: column; }
+.sc-goals div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--line); font-size: 13px; }
+.sc-goals dt, .sc-goals dd { white-space: nowrap; }
+.sc-goals dt { color: var(--ink-muted); }
+.sc-goals dd { margin: 0; font-weight: 500; text-align: right; }
+.sc-goals .t-gain { color: var(--gain); }
 .note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
 .note svg { flex: none; margin-top: 3px; }
 .skeleton { background: var(--surface); border-radius: var(--radius-lg); min-height: 96px; animation: pulse 1.4s ease-in-out infinite; }

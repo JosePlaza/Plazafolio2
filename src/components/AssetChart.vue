@@ -16,7 +16,7 @@ const options = computed(() => {
   return {
     chart: { backgroundColor: 'transparent', height: 300, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
     title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
-    xAxis: { type: 'datetime', min: props.from ? x(props.from) : undefined, lineColor: css('line'), tickColor: 'transparent', labels: { ...axis, format: '{value:%b %y}' } },
+    xAxis: { type: 'datetime', min: props.from && props.prices.length ? Math.max(x(props.from), x(props.prices[0][0])) : undefined, lineColor: css('line'), tickColor: 'transparent', labels: { ...axis, format: '{value:%b %y}' } },
     yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: { ...axis } },
     tooltip: { backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, xDateFormat: '%d %b %Y', shared: false,
       formatter() {

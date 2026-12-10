@@ -158,3 +158,4 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .pf-table tbody tr.pf-month-row:hover { background: transparent; }
 .pf-table td.date-cell { width: 44px; padding-right: 0; }
 .nowrap { white-space: nowrap; }
+.key-grad { display: inline-block; width: 14px; height: 2px; border: 0 !important; border-radius: 2px; vertical-align: middle; margin-right: 4px; background: linear-gradient(90deg, var(--brand-orange), var(--brand-coral), var(--brand-magenta), var(--brand-violet), var(--brand-blue)); }

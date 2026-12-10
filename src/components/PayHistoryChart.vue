@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import '../lib/highcharts'
 import { Chart } from 'highcharts-vue'
-import { css, eur } from '../lib/format'
+import { css, eur, brandGradient } from '../lib/format'
 
 const props = defineProps({ history: Array })
 const options = computed(() => {
@@ -26,7 +26,7 @@ const options = computed(() => {
     plotOptions: { series: { animation: false, marker: { enabled: false } }, column: { borderWidth: 0, borderRadius: 2, pointWidth: 4 } },
     series: [
       { type: 'column', name: 'Cobrado ese día', data: days.map(([d, v]) => [Date.parse(d), Math.round(v * 100) / 100]), color: css('chart-green'), zIndex: 1 },
-      { type: 'line', name: 'Acumulado', yAxis: 1, data: cum, color: { linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: [[0, css('brand-orange')], [0.25, css('brand-coral')], [0.5, css('brand-magenta')], [0.75, css('brand-violet')], [1, css('brand-blue')]] }, lineWidth: 2.5, step: 'left', zIndex: 3 },
+      { type: 'line', name: 'Acumulado', yAxis: 1, data: cum, color: brandGradient(), lineWidth: 2.5, step: 'left', zIndex: 3 },
     ],
   }
 })

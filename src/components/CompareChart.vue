@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import '../lib/highcharts'
 import { Chart } from 'highcharts-vue'
-import { css } from '../lib/format'
+import { css, brandGradient } from '../lib/format'
 
 const props = defineProps({ points: Array, mode: { type: String, default: 'returns' }, benchName: { type: String, default: 'MSCI World' } })
 const n1 = (v) => v.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -19,13 +19,13 @@ const options = computed(() => {
       labels: { ...axis, formatter() { return dd ? `${n1(this.value)} %` : n1(this.value) } },
       plotLines: dd ? [] : [{ value: 100, color: css('line-strong'), width: 1, zIndex: 1 }] },
     tooltip: { shared: true, backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, xDateFormat: '%d %b %Y',
-      pointFormatter() { return `<span style="color:${this.color}">●</span> ${this.series.name}: <b>${dd ? n1(this.y) + ' %' : n1(this.y) + ' (' + (this.y >= 100 ? '+' : '') + n1(this.y - 100) + ' %)'}</b><br>` } },
+      pointFormatter() { return `<span style="color:${typeof this.color === 'string' ? this.color : css('brand-magenta')}">●</span> ${this.series.name}: <b>${dd ? n1(this.y) + ' %' : n1(this.y) + ' (' + (this.y >= 100 ? '+' : '') + n1(this.y - 100) + ' %)'}</b><br>` } },
     plotOptions: { series: { marker: { enabled: false }, animation: false, lineWidth: 2 } },
     series: [
       { type: 'line', name: props.benchName, data: props.points.map((p) => [x(p.date), p.bench]), color: css('ink-subtle'), lineWidth: 1.5 },
       dd
         ? { type: 'area', name: 'Tu cartera', data: props.points.map((p) => [x(p.date), p.mine]), color: css('loss'), fillColor: css('loss-soft'), threshold: 0 }
-        : { type: 'line', name: 'Tu cartera', data: props.points.map((p) => [x(p.date), p.mine]), color: css('chart-1') },
+        : { type: 'line', name: 'Tu cartera', data: props.points.map((p) => [x(p.date), p.mine]), color: brandGradient(), lineWidth: 2.5, zIndex: 2 },
     ],
   }
 })

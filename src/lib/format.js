@@ -31,3 +31,6 @@ export function byMonth(list, get = (x) => x.date) {
   }
   return out
 }
+
+// Degradado de marca (naranja → azul) para líneas de Highcharts, de izquierda a derecha
+export const brandGradient = () => ({ linearGradient: { x1: 0, y1: 0, x2: 1, y2: 0 }, stops: [[0, css('brand-orange')], [0.25, css('brand-coral')], [0.5, css('brand-magenta')], [0.75, css('brand-violet')], [1, css('brand-blue')]] })
