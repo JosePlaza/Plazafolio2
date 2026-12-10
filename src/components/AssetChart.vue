@@ -26,10 +26,10 @@ const options = computed(() => {
       } },
     plotOptions: { series: { animation: false, marker: { enabled: false } } },
     series: [
-      { type: 'line', name: 'Cotización', data: props.prices.filter((p) => !props.from || p[0] >= props.from).map((p) => [x(p[0]), p[1]]), color: css('chart-1'), lineWidth: 2 },
-      { type: 'line', name: 'Precio medio', data: props.avg.map((p) => [x(p[0]), p[1]]), step: 'left', color: css('chart-yellow'), dashStyle: 'ShortDash', lineWidth: 2, zIndex: 2 },
-      { type: 'scatter', name: 'Compra', data: pts('PURCHASE'), color: css('gain'), marker: { enabled: true, symbol: 'circle', lineColor: css('surface'), lineWidth: 1.5 } },
-      { type: 'scatter', name: 'Venta', data: pts('SALE'), color: css('loss'), marker: { enabled: true, symbol: 'diamond', lineColor: css('surface'), lineWidth: 1.5 } },
+      { type: 'line', name: 'Cotización', data: props.prices.filter((p) => !props.from || p[0] >= props.from).map((p) => [x(p[0]), p[1]]), color: css('chart-1'), lineWidth: 2, zIndex: 1 },
+      { type: 'line', name: 'Precio medio', data: props.avg.map((p) => [x(p[0]), p[1]]), step: 'left', color: css('chart-yellow'), dashStyle: 'ShortDash', lineWidth: 2, zIndex: 0 },
+      { type: 'scatter', name: 'Compra', zIndex: 2, data: pts('PURCHASE'), color: css('gain'), marker: { enabled: true, symbol: 'circle', lineColor: css('surface'), lineWidth: 1.5 } },
+      { type: 'scatter', name: 'Venta', zIndex: 2, data: pts('SALE'), color: css('loss'), marker: { enabled: true, symbol: 'diamond', lineColor: css('surface'), lineWidth: 1.5 } },
     ],
   }
 })
