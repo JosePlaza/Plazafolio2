@@ -3,7 +3,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ChevronRight, ChevronDown, Check, Layers } from 'lucide-vue-next'
 import { api } from '../lib/api'
-import { eur, pct, tone, privateMode } from '../lib/format'
+import { eur, pct, tone, privateMode, byMonth } from '../lib/format'
+import DateTile from '../components/DateTile.vue'
 import { useView, clearViewCache } from '../lib/useView'
 import AssetAvatar from '../components/AssetAvatar.vue'
 import AssetChart from '../components/AssetChart.vue'
@@ -115,14 +116,17 @@ onUnmounted(() => document.removeEventListener('click', close))
           <p class="body-sm muted">{{ d.totals.count }} movimientos · comprado {{ eur(d.totals.bought) }}<template v-if="d.totals.sold"> · vendido {{ eur(d.totals.sold) }}</template> · dividendos {{ eur(d.totals.dividends) }} netos ({{ eur(d.totals.withheld) }} retenidos)</p></div>
         <table class="pf-table">
           <thead><tr><th>Fecha</th><th>Tipo</th><th class="is-num col-x">Títulos</th><th class="is-num col-x">Precio</th><th class="is-num">Importe</th><th class="is-num col-x">Comisión / retención</th></tr></thead>
-          <tbody><tr v-for="(m, i) in d.movements" :key="i">
-            <td class="pf-num nowrap">{{ fdate(m.date) }}</td>
+          <tbody><template v-for="g in byMonth(d.movements)" :key="g.key">
+            <tr class="pf-month-row"><td colspan="6"><span class="pf-month">{{ g.month }} <span>{{ g.year }}</span></span></td></tr>
+            <tr v-for="(m, i) in g.items" :key="g.key + i">
+            <td class="date-cell"><DateTile :date="m.date" /></td>
             <td><span class="tag" :class="`tg-${m.type}`">{{ TYPE[m.type] ?? m.type }}</span></td>
             <td class="is-num col-x">{{ num(m.shares) }}</td>
             <td class="is-num col-x">{{ m.price ? eur(m.price, { hide: false }) : '—' }}</td>
             <td class="is-num" :class="m.type === 'PURCHASE' ? '' : 't-gain'">{{ eur(m.type === 'PURCHASE' ? -m.amount : m.amount, { sign: true }) }}</td>
             <td class="is-num col-x muted">{{ m.fees ? eur(m.fees) : m.taxes ? eur(m.taxes) : '—' }}</td>
-          </tr></tbody>
+          </tr>
+          </template></tbody>
         </table>
       </div>
     </template>

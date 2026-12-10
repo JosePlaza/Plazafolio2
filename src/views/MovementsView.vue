@@ -3,7 +3,8 @@ import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Search, Info, CircleCheck, TriangleAlert, RefreshCw } from 'lucide-vue-next'
-import { eur, pct } from '../lib/format'
+import { eur, pct, byMonth, MONTHS as MONTHS_FULL } from '../lib/format'
+import DateTile from '../components/DateTile.vue'
 import { useView } from '../lib/useView'
 import CashFlowChart from '../components/CashFlowChart.vue'
 
@@ -20,7 +21,6 @@ const q = ref('')
 const limit = ref(60)
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const monthLabel = (m) => `${MES[+m.slice(5, 7) - 1]} ${m.slice(0, 4)}`
-const fday = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 const fwhen = (s) => s && new Date(s).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const n = (v, dec = 4) => (v == null ? '' : v.toLocaleString('es-ES', { maximumFractionDigits: dec }))
@@ -99,12 +99,12 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
         <p class="body-sm muted count">{{ filtered.length }} movimientos · saldo {{ eur(filteredTotal, { sign: true }) }} en efectivo</p>
         <div class="pf-card list-card">
           <template v-for="g in groups" :key="g.month">
-            <div class="month pf-overline">{{ monthLabel(g.month) }}</div>
+            <div class="month"><span class="pf-month">{{ MONTHS_FULL[+g.month.slice(5, 7) - 1] }} <span>{{ g.month.slice(0, 4) }}</span></span></div>
             <div v-for="(o, i) in g.items" :key="g.month + i" class="op">
-              <span class="date pf-num">{{ fday(o.d) }}</span>
+              <DateTile :date="o.d" />
               <span class="who">
                 <span class="name">{{ o.n ?? (o.t === 'DEPOSIT' ? 'Ingreso en la cuenta' : o.t === 'REMOVAL' ? 'Retirada de la cuenta' : o.t === 'INTEREST' ? 'Intereses de la cuenta' : TYPE[o.t]) }}</span>
-                <span class="pf-asset__ticker"><span class="tag" :class="`tg-${o.t}`">{{ TYPE[o.t] ?? o.t }}</span><template v-if="o.k"> · {{ o.k }}</template><template v-if="o.sh && (o.t === 'PURCHASE' || o.t === 'SALE')"> · {{ n(o.sh) }} títulos</template><template v-if="o.f"> · comisión {{ eur(o.f) }}</template><template v-if="o.x"> · retención {{ eur(o.x) }}</template></span>
+                <span class="pf-asset__ticker"><span class="tag" :class="`tg-${o.t}`">{{ TYPE[o.t] ?? o.t }}</span><template v-if="o.k"> · {{ o.k }}</template><template v-if="o.sh && (o.t === 'PURCHASE' || o.t === 'SALE')"> · <span class="nowrap">{{ n(o.sh) }} títulos</span></template><template v-if="o.f"> · <span class="nowrap">comisión {{ eur(o.f) }}</span></template><template v-if="o.x"> · <span class="nowrap">retención {{ eur(o.x) }}</span></template></span>
               </span>
               <span class="amt pf-num" :class="o.a > 0 ? 't-gain' : ''">{{ eur(o.a, { sign: true }) }}</span>
             </div>
@@ -122,11 +122,11 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
           <CashFlowChart :months="d.months" />
         </div>
         <div class="pf-card list-card scroll">
-          <table class="pf-table">
-            <thead><tr><th>Mes</th><th class="is-num">Ingresos</th><th class="is-num">Retiradas</th><th class="is-num">Neto</th><th class="is-num col-x">Comprado</th><th class="is-num col-x">Vendido</th><th class="is-num col-x">Rentas</th><th class="is-num">Efectivo</th></tr></thead>
+          <table class="pf-table flow">
+            <thead><tr><th>Mes</th><th class="is-num col-m">Ingresos</th><th class="is-num col-m">Retiradas</th><th class="is-num">Neto</th><th class="is-num col-x">Comprado</th><th class="is-num col-x">Vendido</th><th class="is-num col-x">Rentas</th><th class="is-num">Efectivo</th></tr></thead>
             <tbody><tr v-for="m in monthsDesc" :key="m.month">
-              <td class="nowrap">{{ monthLabel(m.month) }}</td>
-              <td class="is-num">{{ eur(m.deposits, { decimals: 0 }) }}</td><td class="is-num">{{ eur(m.removals, { decimals: 0 }) }}</td>
+              <td class="nowrap">{{ monthLabel(m.month) }}<div class="m-only m-meta pf-num">+{{ eur(m.deposits, { decimals: 0 }) }} · −{{ eur(m.removals, { decimals: 0 }) }}</div></td>
+              <td class="is-num col-m">{{ eur(m.deposits, { decimals: 0 }) }}</td><td class="is-num col-m">{{ eur(m.removals, { decimals: 0 }) }}</td>
               <td class="is-num" :class="m.net >= 0 ? '' : 't-loss'">{{ eur(m.net, { decimals: 0, sign: true }) }}</td>
               <td class="is-num col-x">{{ eur(m.bought, { decimals: 0 }) }}</td><td class="is-num col-x">{{ eur(m.sold, { decimals: 0 }) }}</td>
               <td class="is-num col-x">{{ eur(m.income) }}</td><td class="is-num">{{ eur(m.cash, { decimals: 0 }) }}</td>
@@ -151,14 +151,17 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
         </div>
         <div class="pf-card list-card">
           <div class="pad"><h2 class="h3">{{ salesTitle }}</h2><p class="body-sm muted">Coste calculado por FIFO (primero en entrar, primero en salir), el método de Hacienda, con comisiones incluidas</p></div>
-          <table v-if="yearSales.length" class="pf-table">
-            <thead><tr><th>Fecha</th><th>Activo</th><th class="is-num col-x">Títulos</th><th class="is-num">Venta</th><th class="is-num col-x">Coste</th><th class="is-num">Resultado</th></tr></thead>
-            <tbody><tr v-for="s in yearSales" :key="s.date + s.name">
-              <td class="pf-num nowrap">{{ fdate(s.date) }}</td>
-              <td><div class="pf-asset__name">{{ s.name }}</div><div class="pf-asset__ticker">{{ s.ticker }} · {{ s.days }} días<template v-if="s.deferred"> · <span class="t-warn">pérdida diferida (regla de los 2 meses)</span></template></div></td>
-              <td class="is-num col-x">{{ n(s.shares, 2) }}</td><td class="is-num">{{ eur(s.proceeds) }}</td><td class="is-num col-x">{{ eur(s.cost) }}</td>
-              <td class="is-num" :class="s.gain >= 0 ? 't-gain' : 't-loss'">{{ eur(s.gain, { sign: true }) }}</td>
-            </tr></tbody>
+          <table v-if="yearSales.length" class="pf-table sales">
+            <thead><tr><th>Fecha</th><th>Activo</th><th class="is-num col-x">Títulos</th><th class="is-num col-m">Venta</th><th class="is-num col-x">Coste</th><th class="is-num">Resultado</th></tr></thead>
+            <tbody><template v-for="g in byMonth(yearSales)" :key="g.key">
+              <tr class="pf-month-row"><td colspan="6"><span class="pf-month">{{ g.month }} <span>{{ g.year }}</span></span></td></tr>
+              <tr v-for="s in g.items" :key="s.date + s.name">
+                <td class="date-cell"><DateTile :date="s.date" /></td>
+                <td><div class="pf-asset__name">{{ s.name }}</div><div class="pf-asset__ticker">{{ s.ticker }} · <span class="nowrap">{{ s.days }} días</span><span class="m-inline"> · <span class="nowrap">venta {{ eur(s.proceeds) }}</span></span><template v-if="s.deferred"> · <span class="t-warn">pérdida diferida (regla de los 2 meses)</span></template></div></td>
+                <td class="is-num col-x">{{ n(s.shares, 2) }}</td><td class="is-num col-m">{{ eur(s.proceeds) }}</td><td class="is-num col-x">{{ eur(s.cost) }}</td>
+                <td class="is-num" :class="s.gain >= 0 ? 't-gain' : 't-loss'">{{ eur(s.gain, { sign: true }) }}</td>
+              </tr>
+            </template></tbody>
           </table>
         </div>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Es una estimación para preparar la declaración, no un cálculo oficial. Compruébalo con el informe fiscal de Trade Republic.</p>
@@ -195,12 +198,16 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
 .search input { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; outline: none; width: 100%; }
 .count { margin: 0; }
 .list-card { padding: var(--space-2) 0; overflow: hidden; }
+.m-only, .m-inline { display: none; }
+.m-meta { font-size: 12px; line-height: 1.4; color: var(--ink-muted); margin-top: 2px; }
+@media (max-width: 599px) { .flow th, .flow td, .sales th, .sales td { padding-left: var(--space-3); padding-right: var(--space-3); } .flow .col-m { display: none; } .flow .m-only { display: block; } .flow { width: 100%; } .flow td { vertical-align: top; } .flow .is-num { white-space: nowrap; } .sales .col-m { display: none; } .sales .m-only { display: block; } .sales .m-inline { display: inline; } .sales { width: 100%; } .sales td { vertical-align: top; } .sales td:nth-child(2) { width: 100%; } .flow td:first-child { width: 100%; } .sales .is-num { white-space: nowrap; } }
 .scroll { overflow-x: auto; }
-.month { padding: var(--space-4) var(--space-4) var(--space-2); margin: 0; }
-.op { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
-.date { color: var(--ink-muted); font-size: 13px; }
-.who { display: flex; flex-direction: column; min-width: 0; }
-.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
+.month { padding: var(--space-5) var(--space-4) var(--space-3); margin: 0; }
+.op { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; padding: var(--space-4); border-top: 1px solid var(--line); }
+.op .amt { padding-top: 2px; }
+.who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.name { font-size: 15px; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.who .pf-asset__ticker { line-height: 18px; }
 .tag { font-weight: 500; }
 .tg-PURCHASE { color: var(--chart-1); } .tg-SALE { color: var(--chart-2); } .tg-DIVIDEND, .tg-INTEREST { color: var(--gain); } .tg-REMOVAL { color: var(--loss); }
 .amt { text-align: right; white-space: nowrap; }

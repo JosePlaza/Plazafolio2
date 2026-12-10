@@ -2,7 +2,8 @@
 import { ref, computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
-import { eur, pct, tone, css } from '../lib/format'
+import { eur, pct, tone, css, byMonth } from '../lib/format'
+import DateTile from '../components/DateTile.vue'
 import { useView } from '../lib/useView'
 import AssetAvatar from '../components/AssetAvatar.vue'
 import Sparkline from '../components/Sparkline.vue'
@@ -153,15 +154,18 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
         <button class="closed-toggle" :aria-expanded="showClosed" @click="showClosed = !showClosed">
           <span class="h3">Vendidos</span><span class="body-sm muted">{{ d.closed.length }} activos · resultado {{ eur(d.closed.reduce((a, c) => a + c.result, 0), { sign: true }) }}</span>
         </button>
-        <table v-if="showClosed" class="pf-table">
-          <thead><tr><th>Activo</th><th class="is-num">Vendido</th><th class="is-num">Plusvalía</th><th class="is-num">Dividendos</th><th class="is-num">Resultado</th></tr></thead>
-          <tbody><tr v-for="c in d.closed" :key="c.id">
-            <td><div class="pf-asset"><AssetAvatar :logo="c.logo" :ticker="c.ticker" :size="28" /><div class="pf-asset__name">{{ c.name }}</div></div></td>
-            <td class="is-num">{{ fdate(c.soldOn) }}</td>
-            <td class="is-num"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(c.realized)}`">{{ eur(c.realized, { sign: true }) }}</span></td>
-            <td class="is-num">{{ eur(c.dividends) }}</td>
-            <td class="is-num"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(c.result)}`">{{ eur(c.result, { sign: true }) }}</span></td>
-          </tr></tbody>
+        <table v-if="showClosed" class="pf-table closed">
+          <thead><tr><th>Vendido</th><th>Activo</th><th class="is-num col-m">Plusvalía</th><th class="is-num col-m">Dividendos</th><th class="is-num">Resultado</th></tr></thead>
+          <tbody><template v-for="g in byMonth([...d.closed].sort((x, y) => String(y.soldOn).localeCompare(String(x.soldOn))), (c) => c.soldOn)" :key="g.key">
+            <tr class="pf-month-row"><td colspan="5"><span class="pf-month">{{ g.month }} <span>{{ g.year }}</span></span></td></tr>
+            <tr v-for="c in g.items" :key="c.id">
+              <td class="date-cell"><DateTile :date="c.soldOn" /></td>
+              <td><div class="pf-asset"><AssetAvatar class="cl-av" :logo="c.logo" :ticker="c.ticker" :size="28" /><div class="cl-who"><div class="pf-asset__name cl-name">{{ c.name }}</div><div class="pf-asset__ticker cl-only"><span class="nowrap">plusvalía {{ eur(c.realized, { sign: true }) }}</span> · <span class="nowrap">div. {{ eur(c.dividends) }}</span></div></div></div></td>
+              <td class="is-num col-m"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(c.realized)}`">{{ eur(c.realized, { sign: true }) }}</span></td>
+              <td class="is-num col-m">{{ eur(c.dividends) }}</td>
+              <td class="is-num"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(c.result)}`">{{ eur(c.result, { sign: true }) }}</span></td>
+            </tr>
+          </template></tbody>
         </table>
       </div>
     </template>
@@ -225,4 +229,8 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
   .pf-asset__name { max-width: 20ch; }
 }
 @media (max-width: 1199px) { .col-inc { display: none; } }
+
+.cl-only { display: none; }
+.cl-meta { font-size: 12px; line-height: 1.4; color: var(--ink-muted); margin-top: 2px; }
+@media (max-width: 899px) { .pf-table.closed thead { display: table-header-group; } .pf-table.closed td:not(.col-m) { display: table-cell; } .pf-table.closed .col-m { display: none; } .pf-table.closed td:nth-child(2) { width: 100%; } .pf-table.closed td { padding-left: var(--space-3); padding-right: var(--space-3); vertical-align: top; } .pf-table.closed .is-num { white-space: nowrap; } .cl-only { display: block; } .pf-table.closed .cl-av { display: none; } .cl-who { min-width: 0; } .cl-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; } }
 </style>

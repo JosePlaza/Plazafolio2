@@ -146,3 +146,15 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .pf-icon svg { width: 100%; height: 100%; stroke-width: 1.75; }
 .pf-icon--sm { width: 16px; height: 16px; }
 .pf-icon--lg { width: 24px; height: 24px; }
+
+/* Fecha en baldosa y encabezado de mes en tablas y listas con fecha */
+.pf-date { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 10px; background: var(--surface-raised); border: 1px solid var(--line); line-height: 1; }
+[data-theme="light"] .pf-date { background: var(--surface-sunken); border-color: transparent; }
+.pf-date b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.pf-date small { font-size: 10px; font-weight: 500; letter-spacing: .04em; color: var(--ink-muted); margin-top: 3px; }
+.pf-month { font-size: 17px; line-height: 24px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+.pf-month span { color: var(--ink-subtle); }
+.pf-table tr.pf-month-row td { padding-top: var(--space-5); padding-bottom: var(--space-2); }
+.pf-table tbody tr.pf-month-row:hover { background: transparent; }
+.pf-table td.date-cell { width: 44px; padding-right: 0; }
+.nowrap { white-space: nowrap; }

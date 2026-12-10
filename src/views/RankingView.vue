@@ -111,12 +111,13 @@ const currentYear = new Date().getFullYear().toString()
             <AssetAvatar :logo="i.logo" :ticker="i.ticker" :size="32" />
             <span class="who">
               <span class="name">{{ i.name }}</span>
-              <span class="pf-asset__ticker">{{ i.ticker }} · <span :class="i.held ? 'held' : ''">{{ i.held ? (groupName(i.groupId) ?? 'En cartera') : 'Candidato' }}</span></span>
+              <span class="pf-asset__ticker">{{ i.ticker }}<span class="st-d"> · <span :class="i.held ? 'held' : ''">{{ i.held ? (groupName(i.groupId) ?? 'En cartera') : 'Candidato' }}</span></span><span class="st-m"> · <b class="pf-num">{{ n1(i.result.score) }}</b> puntos</span></span>
             </span>
             <span class="meter" :aria-label="`${i.result.score} puntos`">
               <span class="track"><i v-for="b in BANDS.slice(1)" :key="b[0]" class="tick" :style="{ left: `${b[0]}%` }" /><span class="dot" :style="{ left: `${i.result.score}%`, ...sig(i.result.signal) }" /></span>
             </span>
             <span class="score pf-num">{{ n1(i.result.score) }}</span>
+            <span class="st-m status body-sm" :class="i.held ? 'held' : 'muted'">{{ i.held ? (groupName(i.groupId) ?? 'En cartera') : 'Candidato' }}</span>
             <span class="pill" :style="sig(i.result.signal)">{{ i.result.signal }}</span>
             <span class="yield body-sm"><span class="pf-num">{{ pct(i.result.yield, { sign: false }) }}</span> <span class="muted">yield · rango {{ n1(i.result.low) }}–{{ n1(i.result.high) }} %</span></span>
           </li>
@@ -216,6 +217,8 @@ const currentYear = new Date().getFullYear().toString()
 .who { display: flex; flex-direction: column; min-width: 0; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; }
 .held { color: var(--accent); }
+.st-m { display: none; }
+.st-m b { font-weight: 600; color: var(--ink); }
 .track { position: relative; display: block; height: 6px; border-radius: var(--radius-full); background: var(--surface-sunken); }
 .tick { position: absolute; top: 0; width: 1px; height: 6px; background: var(--line-strong); }
 .dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--surface); background: var(--c); }
@@ -259,9 +262,16 @@ const currentYear = new Date().getFullYear().toString()
 @keyframes pulse { 50% { opacity: .55; } }
 @media (max-width: 1199px) { .rank li { grid-template-columns: 28px 32px minmax(0, 1.4fr) minmax(100px, 1fr) 44px 112px; } .yield { display: none; } }
 @media (max-width: 699px) {
-  .rank li { grid-template-columns: 22px 32px minmax(0, 1fr) 40px 100px; row-gap: var(--space-2); padding: var(--space-3); }
-  .meter { grid-column: 3 / -1; grid-row: 2; }
-  .name { font-size: 14px; }
+  .rank li { grid-template-columns: 22px 36px minmax(0, 1fr) auto; column-gap: var(--space-3); row-gap: var(--space-2); align-items: center; padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3); }
+  .rank li > .pos { grid-column: 1; grid-row: 1; align-self: start; padding-top: 2px; }
+  .rank li > :nth-child(2) { grid-column: 2; grid-row: 1; align-self: start; }
+  .who { grid-column: 3 / -1; grid-row: 1; gap: 2px; }
+  .meter { grid-column: 3 / -1; grid-row: 2; padding: var(--space-2) 0 var(--space-1); }
+  .status { grid-column: 3; grid-row: 3; }
+  .rank li > .pill { grid-column: 4; grid-row: 3; justify-self: end; min-width: 96px; }
+  .rank li > .score, .st-d { display: none; }
+  .st-m { display: inline; }
+  .name { font-size: 15px; line-height: 20px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .drawer-backdrop { align-items: flex-end; }
   .drawer { height: auto; max-height: 90dvh; border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-6)); }
 }
