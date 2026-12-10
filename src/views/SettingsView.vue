@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { forgetSession } from '../lib/session'
 import { RefreshCw, FileSpreadsheet, LogOut, CircleCheck, TriangleAlert } from 'lucide-vue-next'
 import { api } from '../lib/api'
 import { clearViewCache } from '../lib/useView'
@@ -8,6 +9,7 @@ import { pickFiles } from '../lib/picker'
 import RulesForm from '../components/RulesForm.vue'
 
 const route = useRoute()
+const router = useRouter()
 const session = ref(null)
 const state = ref(null)
 const busy = ref('')
@@ -51,7 +53,7 @@ async function sync(force = false) {
       : { ok: true, text: `Sincronizado: ${r.summary.posiciones} posiciones, ${r.summary.movimientos} movimientos, patrimonio ${eur(r.summary.patrimonio)}.` }
   } catch (e) { message.value = { ok: false, text: e.message } } finally { busy.value = ''; await load() }
 }
-async function signOut() { await api('session', { method: 'DELETE' }); clearViewCache(); await load() }
+async function signOut() { await api('session', { method: 'DELETE' }); clearViewCache(); forgetSession(); router.replace('/login') }
 function setTheme(t) {
   theme.value = t
   try { localStorage.setItem('pf-theme', t) } catch {}

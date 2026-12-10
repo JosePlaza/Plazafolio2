@@ -2,6 +2,8 @@
 // También se recarga cuando la app termina de sincronizar (evento «pf-synced»).
 import { ref, onMounted, onUnmounted } from 'vue'
 import { api } from './api'
+import { forgetSession } from './session'
+import router from '../router'
 
 const KEY = (path) => `pf-cache:${path}`
 export function clearViewCache() {
@@ -24,7 +26,7 @@ export function useView(path, valid = () => true) {
       error.value = null
       try { localStorage.setItem(KEY(path), JSON.stringify(r)) } catch {}
     } catch (e) {
-      if (e.status === 401) { clearViewCache(); d.value = null; error.value = e }
+      if (e.status === 401) { clearViewCache(); forgetSession(); d.value = null; router.replace({ name: 'login', query: { next: router.currentRoute.value.fullPath } }); return }
       else if (!shown) error.value = e
     }
   }
