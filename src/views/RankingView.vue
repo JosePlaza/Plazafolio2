@@ -40,7 +40,9 @@ async function refresh(force) {
 }
 
 const BANDS = [[0, 15, 'Vender'], [15, 30, 'Caro'], [30, 45, 'Mantener'], [45, 60, 'Vigilar'], [60, 75, 'Compra'], [75, 100, 'Compra fuerte']]
-const toneOf = (s) => ({ 'Compra fuerte': 'gain', Compra: 'gain', Vigilar: 'accent', Mantener: 'flat', Caro: 'loss', Vender: 'loss' }[s] ?? 'flat')
+// Rojo vender · ámbar caro · gris mantener · púrpura vigilar · azul compra · verde compra fuerte
+const COLOR = { Vender: 'loss', Caro: 'chart-2', Mantener: 'chart-6', Vigilar: 'chart-5', Compra: 'chart-1', 'Compra fuerte': 'gain' }
+const sig = (s) => ({ '--c': `var(--${COLOR[s] ?? 'chart-6'})` })
 const groupName = (id) => d.value?.groups.find((g) => g.id === id)?.name
 const scored = computed(() => (d.value?.items ?? []).filter((i) => i.result?.score != null && (filter.value === 'todos' || (filter.value === 'cartera') === i.held)).sort((a, b) => b.result.score - a.result.score))
 const noData = computed(() => (d.value?.items ?? []).filter((i) => i.result?.score == null && (filter.value === 'todos' || (filter.value === 'cartera') === i.held)))
@@ -84,12 +86,21 @@ const currentYear = new Date().getFullYear().toString()
         </div>
       </div>
       <p v-if="refreshError" class="body-sm t-loss">No se pudo actualizar: {{ refreshError }}</p>
+      <div v-if="d.noTickers" class="pf-card warn">
+        <h2 class="h3">Faltan los candidatos de tu Excel</h2>
+        <p class="body-sm">Para que entren AbbVie, Chevron y el resto de filas del Excel que aún no tienes, el servidor necesita sus tickers:</p>
+        <ol class="body-sm">
+          <li>En Supabase → SQL Editor, ejecuta <code>alter table excel_assets add column if not exists ticker text;</code></li>
+          <li>En <RouterLink to="/ajustes">Ajustes</RouterLink>, pulsa «Sincronizar ahora».</li>
+          <li>Vuelve aquí: se descargarán solos.</li>
+        </ol>
+      </div>
       <p v-if="d.simulated" class="body-sm sim">Datos simulados para probar la vista</p>
 
       <div class="pf-card head-card">
         <h2 class="h3">{{ title }}</h2>
         <p class="body-sm muted">Puntuación de 0 a 100 con el método de Geraldine Weiss: compara el yield de hoy con su rango de los últimos 12 años y suma crecimiento, racha y constancia del dividendo.</p>
-        <div class="legend" aria-hidden="true"><span v-for="b in BANDS" :key="b[2]" :style="{ flex: b[1] - b[0] }" :class="`lg lg-${toneOf(b[2])}`">{{ b[2] }}</span></div>
+        <div class="legend" aria-hidden="true"><span v-for="b in BANDS" :key="b[2]" class="lg" :style="{ flex: b[1] - b[0], ...sig(b[2]) }">{{ b[2] }}</span></div>
       </div>
 
       <div v-if="scored.length" class="pf-card list-card">
@@ -101,10 +112,10 @@ const currentYear = new Date().getFullYear().toString()
               <span class="pf-asset__ticker">{{ i.ticker }} · <span :class="i.held ? 'held' : ''">{{ i.held ? (groupName(i.groupId) ?? 'En cartera') : 'Candidato' }}</span></span>
             </span>
             <span class="meter" :aria-label="`${i.result.score} puntos`">
-              <span class="track"><i v-for="b in BANDS.slice(1)" :key="b[0]" class="tick" :style="{ left: `${b[0]}%` }" /><span class="dot" :class="`d-${toneOf(i.result.signal)}`" :style="{ left: `${i.result.score}%` }" /></span>
+              <span class="track"><i v-for="b in BANDS.slice(1)" :key="b[0]" class="tick" :style="{ left: `${b[0]}%` }" /><span class="dot" :style="{ left: `${i.result.score}%`, ...sig(i.result.signal) }" /></span>
             </span>
             <span class="score pf-num">{{ n1(i.result.score) }}</span>
-            <span class="pill" :class="`p-${toneOf(i.result.signal)}`">{{ i.result.signal }}</span>
+            <span class="pill" :style="sig(i.result.signal)">{{ i.result.signal }}</span>
             <span class="yield body-sm"><span class="pf-num">{{ pct(i.result.yield, { sign: false }) }}</span> <span class="muted">yield · rango {{ n1(i.result.low) }}–{{ n1(i.result.high) }} %</span></span>
           </li>
         </ol>
@@ -132,7 +143,7 @@ const currentYear = new Date().getFullYear().toString()
           <div><div class="h3">{{ selected.name }}</div><div class="pf-asset__ticker">{{ selected.symbol }}{{ selected.isin ? ' · ' + selected.isin : '' }}</div></div>
           <button class="pf-btn pf-btn--ghost pf-btn--sm icon-only" aria-label="Cerrar" @click="selected = null"><X :size="20" :stroke-width="1.75" /></button>
         </header>
-        <div class="big-score"><span class="pf-num">{{ n1(selected.result.score) }}</span><span class="pill" :class="`p-${toneOf(selected.result.signal)}`">{{ selected.result.signal }}</span></div>
+        <div class="big-score"><span class="pf-num">{{ n1(selected.result.score) }}</span><span class="pill" :style="sig(selected.result.signal)">{{ selected.result.signal }}</span></div>
         <p class="body-sm muted">
           Cotiza a {{ money(selected.result.price, selected.result.currency) }}.
           <template v-if="selected.result.toUndervalued != null">{{ selected.result.toUndervalued <= 0 ? `Está ${n1(-selected.result.toUndervalued)} % por debajo de la banda barata.` : `Tendría que bajar un ${n1(selected.result.toUndervalued / (1 + selected.result.toUndervalued / 100))} % para tocar la banda barata (${money(selected.result.undervalued, selected.result.currency)}).` }}</template>
@@ -183,12 +194,15 @@ const currentYear = new Date().getFullYear().toString()
 .status { display: flex; align-items: center; gap: var(--space-3); }
 .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 .sim { margin: 0; color: var(--chart-2); }
+.warn { display: flex; flex-direction: column; gap: var(--space-2); border-color: color-mix(in srgb, var(--chart-2) 45%, transparent); }
+.warn .h3, .warn p, .warn ol { margin: 0; }
+.warn ol { padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.warn code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-sunken); padding: 1px 4px; border-radius: 4px; }
 .t-gain { color: var(--gain); } .t-loss { color: var(--loss); }
 .head-card { display: flex; flex-direction: column; gap: var(--space-2); }
 .head-card .h3, .head-card p { margin: 0; }
 .legend { display: flex; gap: 2px; margin-top: var(--space-2); font-size: 11px; line-height: 20px; text-align: center; color: var(--ink-muted); }
-.lg { border-top: 3px solid var(--chart-6); white-space: nowrap; overflow: hidden; }
-.lg-gain { border-color: var(--gain); } .lg-loss { border-color: var(--loss); } .lg-accent { border-color: var(--accent); }
+.lg { border-top: 3px solid var(--c); white-space: nowrap; overflow: hidden; }
 .list-card { padding: var(--space-2) 0; overflow: hidden; }
 .rank { list-style: none; margin: 0; padding: 0; }
 .rank li { display: grid; grid-template-columns: 28px minmax(0, 1.4fr) minmax(120px, 1.2fr) 44px 112px minmax(0, 1fr); align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); cursor: pointer; }
@@ -201,11 +215,9 @@ const currentYear = new Date().getFullYear().toString()
 .held { color: var(--accent); }
 .track { position: relative; display: block; height: 6px; border-radius: var(--radius-full); background: var(--surface-sunken); }
 .tick { position: absolute; top: 0; width: 1px; height: 6px; background: var(--line-strong); }
-.dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--surface); background: var(--chart-6); }
-.d-gain { background: var(--gain); } .d-loss { background: var(--loss); } .d-accent { background: var(--accent); }
+.dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--surface); background: var(--c); }
 .score { text-align: right; font-size: 15px; }
-.pill { display: inline-flex; justify-content: center; font-size: 12px; line-height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--surface-sunken); color: var(--ink-muted); white-space: nowrap; }
-.p-gain { background: var(--gain-soft); color: var(--gain); } .p-loss { background: var(--loss-soft); color: var(--loss); } .p-accent { background: var(--accent-soft); color: var(--accent); }
+.pill { display: inline-flex; justify-content: center; font-size: 12px; line-height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); white-space: nowrap; }
 .yield { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .closed-toggle { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-3) var(--space-4); background: none; border: 0; color: var(--ink); cursor: pointer; font: inherit; text-align: left; }
 .closed-toggle .h3 { margin: 0; }

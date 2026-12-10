@@ -21,6 +21,6 @@ export default async function handler(req, res) {
       return { ...u, date: r?.date ?? null, result: r ? { ...r.breakdown, score: r.score == null ? null : Number(r.score), signal: r.signal } : null }
     })
     const pending = universe.filter((u) => u.fetch && latest.get(u.symbol)?.date !== new Date().toISOString().slice(0, 10)).length
-    res.status(200).json({ date, items, groups, pending })
+    res.status(200).json({ date, items, groups, pending, noTickers: !!universe.noTickers })
   } catch (e) { res.status(500).json({ error: e.message }) }
 }
