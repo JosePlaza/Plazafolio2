@@ -113,13 +113,13 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
           </div>
           <p class="body-sm muted">Cobros netos de cada mes por año · los meses que faltan, estimados con línea discontinua</p>
           <YoyChart :yoy="d.yoy" :interest="withInterest" :year="year" />
-          <table class="pf-table years">
-            <thead><tr><th>Año</th><th class="is-num">Bruto</th><th class="is-num">Retenido</th><th class="is-num">Neto</th><th class="is-num">Intereses</th></tr></thead>
+          <div class="years-wrap"><table class="pf-table years">
+            <thead><tr><th>Año</th><th class="is-num">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th><th class="is-num">Intereses</th></tr></thead>
             <tbody>
-              <tr v-for="y in [...d.years].reverse()" :key="y.year"><td class="pf-num">{{ y.year }}</td><td class="is-num">{{ eur(y.gross) }}</td><td class="is-num">{{ eur(y.tax) }}</td><td class="is-num">{{ eur(y.net) }}</td><td class="is-num">{{ eur(y.interest) }}</td></tr>
-              <tr class="muted-row"><td>Próximos 12 meses</td><td class="is-num">—</td><td class="is-num">—</td><td class="is-num">{{ eur(d.forward12m) }}</td><td class="is-num">—</td></tr>
+              <tr v-for="y in [...d.years].reverse()" :key="y.year"><td class="pf-num">{{ y.year }}</td><td class="is-num">{{ eur(y.gross) }}</td><td class="is-num col-x">{{ eur(y.tax) }}</td><td class="is-num">{{ eur(y.net) }}</td><td class="is-num">{{ eur(y.interest) }}</td></tr>
+              <tr class="muted-row"><td>Próximos 12 meses</td><td class="is-num">—</td><td class="is-num col-x">—</td><td class="is-num">{{ eur(d.forward12m) }}</td><td class="is-num">—</td></tr>
             </tbody>
-          </table>
+          </table></div>
         </div>
 
         <div class="pf-card block">
@@ -219,11 +219,12 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 .switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
 .switch input:checked + .track::after { transform: translateX(14px); background: var(--on-accent); }
 .switch input:focus-visible + .track { outline: 2px solid var(--focus); outline-offset: 2px; }
-.years { margin-top: var(--space-3); }
+.years-wrap { margin-top: var(--space-3); max-width: 100%; overflow-x: auto; }
+@media (max-width: 599px) { .years-wrap { margin-left: calc(var(--space-4) * -1); margin-right: calc(var(--space-4) * -1); } .years th, .years td { padding-left: var(--space-3); padding-right: var(--space-3); } }
 .muted-row td { color: var(--ink-muted); }
 .pf-alloc__bar { margin-top: var(--space-2); }
 .pf-alloc__bar span { min-width: 3px; }
-.table-wrap { margin: var(--space-3) calc(var(--space-6) * -1) 0; }
+.table-wrap { margin: var(--space-3) calc(var(--space-6) * -1) 0; max-width: calc(100% + var(--space-6) * 2); overflow-x: auto; }
 .who { display: flex; flex-direction: column; min-width: 0; }
 .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30ch; }
 .cal { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
@@ -249,5 +250,5 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 @media (min-width: 600px) { .cal { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 1200px) { .cal { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 599px) { .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; } }
+@media (max-width: 599px) { .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
 </style>

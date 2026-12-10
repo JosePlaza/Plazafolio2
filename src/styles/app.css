@@ -85,3 +85,10 @@ a { color: inherit; }
 .drawer-enter-from .nav-drawer, .drawer-leave-to .nav-drawer { transform: translateX(-100%); }
 .pf-nav a.is-active { background: var(--accent-soft); color: var(--ink); }
 .pf-nav a.is-active svg { color: var(--accent); }
+
+/* Móvil: sin zoom (doble toque ni pellizco) y sin scroll lateral */
+html, body { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior-x: none; }
+html, body, #app, .shell, .main { max-width: 100%; overflow-x: clip; }
+.main, .content { min-width: 0; }
+/* iOS amplía la página al tocar un campo con letra de menos de 16 px */
+@media (max-width: 899px) { input, select, textarea { font-size: 16px !important; } }

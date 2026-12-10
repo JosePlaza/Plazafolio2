@@ -33,7 +33,7 @@ function dismiss() {
     <img src="/apple-touch-icon.png" alt="" class="install-icon" />
     <div class="install-text">
       <strong>Añade Plazafolio a tu pantalla de inicio</strong>
-      <span v-if="isIOS">Toca <Share :size="16" :stroke-width="1.75" class="inline" /> Compartir y luego <SquarePlus :size="16" :stroke-width="1.75" class="inline" /> «Añadir a pantalla de inicio».</span>
+      <span v-if="isIOS">En Safari, toca <Share :size="16" :stroke-width="1.75" class="inline" /> Compartir, luego <SquarePlus :size="16" :stroke-width="1.75" class="inline" /> «Añadir a pantalla de inicio» y deja activado «Abrir como app web». Así se abre sin la barra de Safari.</span>
       <span v-else>Se abrirá a pantalla completa, como una app.</span>
     </div>
     <button v-if="!isIOS" class="pf-btn pf-btn--primary pf-btn--sm" @click="install"><Download :size="16" :stroke-width="1.75" />Instalar</button>
