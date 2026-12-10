@@ -181,5 +181,5 @@ onUnmounted(() => document.removeEventListener('click', close))
 .tg-PURCHASE { color: var(--chart-1); } .tg-SALE { color: var(--chart-2); } .tg-DIVIDEND { color: var(--gain); }
 .nowrap { white-space: nowrap; }
 @media (min-width: 700px) { .facts { grid-template-columns: repeat(4, 1fr); } }
-@media (max-width: 699px) { .col-x { display: none; } .value { font-size: 30px; line-height: 38px; } }
+@media (max-width: 699px) { .menu { left: 0; right: auto; max-width: calc(100vw - 32px); } .col-x { display: none; } .value { font-size: 30px; line-height: 38px; } }
 </style>
