@@ -4,6 +4,21 @@
   "buildCommand": "vite build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/((?!api/|assets/|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|assets/|sw.js|workbox-|manifest.webmanifest|registerSW.js).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 60,
+      "includeFiles": "lib/pp/client.proto"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/sync",
+      "schedule": "0 6 * * *"
+    }
   ]
 }

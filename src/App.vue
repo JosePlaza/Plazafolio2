@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { RouterView, RouterLink } from 'vue-router'
 import { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, ArrowLeftRight, ChartLine, Settings, Ellipsis, X } from 'lucide-vue-next'
 import { sections } from './router'
@@ -10,6 +10,8 @@ const tabs = sections.filter((s) => s.tab)
 const sideItems = sections.filter((s) => s.sidebar !== false)
 const menuItems = sections.filter((s) => !s.tab)
 const menuOpen = ref(false)
+// Al abrir la app: si hay sesión, comprobar si Drive tiene cambios (en segundo plano)
+onMounted(() => { fetch('/api/sync?trigger=open', { method: 'POST', credentials: 'same-origin' }).catch(() => {}) })
 const ICONS = { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, ArrowLeftRight, ChartLine, Settings }
 const icon = (name) => ICONS[name]
 </script>
