@@ -15,7 +15,7 @@ const s = computed(() => route.meta)
         <rect class="c" x="56" y="0" width="52" height="24" rx="6"/><rect class="m" x="112" y="0" width="24" height="24" rx="6"/>
         <rect class="v" x="140" y="0" width="24" height="24" rx="6"/><rect class="b" x="168" y="0" width="52" height="24" rx="6"/>
       </svg>
-      <h2 class="h2">Aún no hay datos</h2>
+      <h2 class="h2">Aún no hay ningun dato</h2>
       <p class="body muted">Conecta tu archivo de Portfolio Performance y el Excel desde Google Drive para ver esta sección.</p>
       <RouterLink v-if="route.name !== 'ajustes'" to="/ajustes" class="pf-btn pf-btn--primary">Ir a Ajustes</RouterLink>
     </div>
