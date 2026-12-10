@@ -18,7 +18,7 @@ const options = computed(() => {
     chart: { backgroundColor: 'transparent', height: 360, spacing: [0, 0, 0, 0], style: { fontFamily: css('font-sans') } },
     title: { text: null }, credits: { enabled: false }, accessibility: { enabled: false },
     tooltip: {
-      backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, useHTML: true,
+      backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') }, useHTML: true, outside: true,
       formatter() { const p = this.point; return p.raw ? `<b>${p.raw.name}</b><br>${eur(p.raw.value)} · ${(p.raw.value / total * 100).toFixed(1).replace('.', ',')} %<br>Hoy: ${pct(p.raw.change)}` : `<b>${p.name}</b>` },
     },
     series: [{

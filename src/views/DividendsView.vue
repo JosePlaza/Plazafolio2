@@ -249,8 +249,8 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 .amt { font-size: 12px; }
 .note { display: flex; gap: var(--space-2); align-items: flex-start; margin: 0; }
 .note svg { flex: none; margin-top: 3px; }
-.key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
-.key-c { width: 8px; height: 10px; border: 0; background: var(--chart-6); vertical-align: -1px; }
+.key { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--brand-orange), var(--brand-coral), var(--brand-magenta), var(--brand-violet), var(--brand-blue)); }
+.key-c { width: 8px; height: 10px; border: 0; background: var(--chart-green); vertical-align: -1px; }
 .list-card { padding: var(--space-2) 0; overflow: hidden; }
 .nowrap { white-space: nowrap; }
 .more { margin: var(--space-2) var(--space-4); }
