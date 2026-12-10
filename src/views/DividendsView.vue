@@ -182,12 +182,12 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
         </div>
         <div class="pf-card list-card">
           <table class="pf-table hist">
-            <thead><tr><th>Fecha</th><th>Activo</th><th class="is-num col-x">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th></tr></thead>
+            <thead><tr><th class="col-m">Fecha</th><th>Activo</th><th class="is-num col-x">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th></tr></thead>
             <tbody>
               <tr v-for="p in history" :key="p.id + p.date + p.net">
-                <td class="pf-num nowrap">{{ fdate(p.date) }}</td>
-                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }}</span></div></div></td>
-                <td class="is-num col-x">{{ eur(p.gross) }}</td><td class="is-num col-x">{{ eur(p.tax) }}</td><td class="is-num">{{ eur(p.net) }}</td>
+                <td class="pf-num nowrap col-m">{{ fdate(p.date) }}</td>
+                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }}<span class="m-inline"> · {{ fdate(p.date) }}</span></span></div></div></td>
+                <td class="is-num col-x">{{ eur(p.gross) }}</td><td class="is-num col-x">{{ eur(p.tax) }}</td><td class="is-num">{{ eur(p.net) }}<div class="m-only m-meta pf-num">bruto {{ eur(p.gross) }}</div></td>
               </tr>
             </tbody>
           </table>
@@ -229,7 +229,7 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 .pf-legend b, .pf-legend em { white-space: nowrap; flex: none; }
 .pf-legend em { width: auto; min-width: 48px; }
 .table-wrap { margin: var(--space-3) calc(var(--space-6) * -1) 0; max-width: calc(100% + var(--space-6) * 2); overflow-x: auto; }
-.m-only { display: none; }
+.m-only, .m-inline { display: none; }
 .m-meta { font-size: 12px; line-height: 1.4; color: var(--ink-muted); margin-top: 2px; }
 .m-meta .nw { white-space: nowrap; }
 .who { display: flex; flex-direction: column; min-width: 0; }
@@ -257,5 +257,5 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 @media (min-width: 600px) { .cal { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 1200px) { .cal { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 599px) { .col-m { display: none; } .table-wrap table { width: 100%; } .table-wrap th { white-space: normal; } .table-wrap td:first-child { width: 100%; } .m-only { display: block; } .table-wrap .is-num { white-space: nowrap; vertical-align: top; } .table-wrap td { vertical-align: top; } .table-wrap .pf-asset { align-items: flex-start; } .table-wrap .who .name { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; } .pf-legend { grid-template-columns: 1fr; gap: 0; } .pf-legend li { padding: 7px 0; border-top: 1px solid var(--line); } .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
+@media (max-width: 599px) { .col-m { display: none; } .m-inline { display: inline; } .hist { width: 100%; } .hist td { vertical-align: top; } .hist td:nth-child(2) { width: 100%; } .hist .is-num { white-space: nowrap; } .hist .pf-asset { align-items: flex-start; } .hist .who .name { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; } .table-wrap table { width: 100%; } .table-wrap th { white-space: normal; } .table-wrap td:first-child { width: 100%; } .m-only { display: block; } .table-wrap .is-num { white-space: nowrap; vertical-align: top; } .table-wrap td { vertical-align: top; } .table-wrap .pf-asset { align-items: flex-start; } .table-wrap .who .name { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; } .pf-legend { grid-template-columns: 1fr; gap: 0; } .pf-legend li { padding: 7px 0; border-top: 1px solid var(--line); } .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
 </style>
