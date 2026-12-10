@@ -74,10 +74,11 @@ const projTitle = computed(() => {
         <ul v-if="d.rows.length" class="rows">
           <li v-for="r in d.rows" :key="r.isin ?? r.name">
             <AssetAvatar :logo="r.logo" :ticker="r.ticker ?? ''" :dca="true" :size="32" />
-            <span class="who"><span class="name">{{ r.name }}</span><span class="pf-asset__ticker">{{ r.ticker ?? '—' }} · pesa {{ w(r.weight) }}<template v-if="r.warn"> · <span class="t-warn">{{ r.warn }}</span></template></span></span>
+            <span class="who"><span class="name">{{ r.name }}</span><span class="pf-asset__ticker tk">{{ r.ticker ?? '—' }} · pesa {{ w(r.weight) }}<span v-if="r.warn" class="warn-d"> · <span class="t-warn">{{ r.warn }}</span></span></span></span>
             <span class="track"><span :style="{ width: `${(r.amount / maxAmount) * 100}%` }" /></span>
             <span class="amt pf-num">{{ eur(r.amount, { decimals: 0 }) }}</span>
             <span class="pill" :style="sig(r.signal)" :class="{ none: !r.signal }">{{ r.signal ?? 'Sin señal' }}</span>
+            <span v-if="r.warn" class="warn-m body-sm t-warn">{{ r.warn }}</span>
           </li>
         </ul>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> La compra se hace en el bróker; Plazafolio la verá en la siguiente sincronización.</p>
@@ -162,6 +163,7 @@ const projTitle = computed(() => {
 .track { height: 8px; border-radius: var(--radius-full); background: var(--surface-sunken); }
 .track span { display: block; height: 100%; border-radius: inherit; background: var(--chart-1); }
 .amt { text-align: right; }
+.warn-m { display: none; }
 .pill { justify-self: end; display: inline-flex; font-size: 12px; line-height: 22px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); white-space: nowrap; }
 .pill.none { background: var(--surface-sunken); color: var(--ink-subtle); }
 .opps li { display: grid; grid-template-columns: minmax(0, 1fr) 44px 112px; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
@@ -183,7 +185,15 @@ const projTitle = computed(() => {
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } .kpis-2 { grid-template-columns: repeat(2, 1fr); } .cols { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (max-width: 599px) {
   .kpis .pf-stat { padding: var(--space-4); }
-  .rows li { grid-template-columns: 32px minmax(0, 1fr) 48px 96px; }
-  .rows .track { grid-column: 2 / -1; grid-row: 2; }
+  .rows li { grid-template-columns: 32px minmax(0, 1fr) 96px; column-gap: var(--space-3); row-gap: 6px; padding: var(--space-4) 0; }
+  .rows li > :first-child { grid-column: 1; grid-row: 1 / 3; align-self: start; }
+  .rows .who { display: contents; }
+  .rows .name { grid-column: 2 / -1; grid-row: 1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 20px; }
+  .rows .tk { grid-column: 2; grid-row: 2; align-self: center; }
+  .rows .pill { grid-column: 3; grid-row: 2; }
+  .rows .track { grid-column: 2; grid-row: 3; align-self: center; }
+  .rows .amt { grid-column: 3; grid-row: 3; }
+  .rows .warn-d { display: none; }
+  .rows .warn-m { display: block; grid-column: 2 / -1; grid-row: 4; }
 }
 </style>
