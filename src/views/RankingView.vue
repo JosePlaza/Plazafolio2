@@ -5,6 +5,7 @@ import { X, RefreshCw, ChevronDown, ChevronRight, Info } from 'lucide-vue-next'
 import { api } from '../lib/api'
 import { pct } from '../lib/format'
 import BandsChart from '../components/BandsChart.vue'
+import { sig } from '../lib/signals'
 
 const d = ref(null)
 const error = ref(null)
@@ -40,9 +41,7 @@ async function refresh(force) {
 }
 
 const BANDS = [[0, 15, 'Vender'], [15, 30, 'Caro'], [30, 45, 'Mantener'], [45, 60, 'Vigilar'], [60, 75, 'Compra'], [75, 100, 'Compra fuerte']]
-// Rojo vender · ámbar caro · gris mantener · púrpura vigilar · azul compra · verde compra fuerte
-const COLOR = { Vender: 'loss', Caro: 'chart-2', Mantener: 'chart-6', Vigilar: 'chart-5', Compra: 'chart-1', 'Compra fuerte': 'gain' }
-const sig = (s) => ({ '--c': `var(--${COLOR[s] ?? 'chart-6'})` })
+
 const groupName = (id) => d.value?.groups.find((g) => g.id === id)?.name
 const scored = computed(() => (d.value?.items ?? []).filter((i) => i.result?.score != null && (filter.value === 'todos' || (filter.value === 'cartera') === i.held)).sort((a, b) => b.result.score - a.result.score))
 const noData = computed(() => (d.value?.items ?? []).filter((i) => i.result?.score == null && (filter.value === 'todos' || (filter.value === 'cartera') === i.held)))
