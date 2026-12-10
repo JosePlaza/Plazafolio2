@@ -128,6 +128,7 @@ onUnmounted(() => document.removeEventListener('click', close))
           <button v-for="r in ranges" :key="r[0]" :aria-pressed="curRange === r[0]" @click="range = r[0]">{{ r[1] }}</button>
         </div>
         <AssetChart :prices="d.prices" :avg="d.avg" :trades="d.trades" :from="rangeFrom" />
+        <p v-if="d.yahooUntil" class="body-sm muted src-note">Hasta el {{ fdate(d.yahooUntil) }}, cotizaciones semanales de Yahoo Finance pasadas a la divisa del valor; desde entonces, las de Portfolio Performance.</p>
       </div>
 
       <div class="pf-card list-card">
@@ -176,6 +177,7 @@ onUnmounted(() => document.removeEventListener('click', close))
 .chart .h3, .chart p { margin: 0; }
 .key { display: inline-block; width: 14px; height: 0; vertical-align: middle; margin-right: 4px; border-top: 2px solid var(--chart-1); }
 .key-avg { border-top: 2px dashed var(--chart-yellow); }
+.src-note { margin: var(--space-2) 0 0; }
 .range { margin: var(--space-2) 0 var(--space-1); width: fit-content; max-width: 100%; overflow-x: auto; }
 .dotk { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: 0; margin-right: 4px; }
 .dotk.g { background: var(--gain); } .dotk.l { background: var(--loss); transform: rotate(45deg); border-radius: 1px; }
