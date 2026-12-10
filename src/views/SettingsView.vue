@@ -93,7 +93,7 @@ function setTheme(t) {
           <button class="pf-btn" :class="hasFiles ? 'pf-btn--secondary' : 'pf-btn--primary'" :disabled="!!busy" @click="choose">
             {{ busy === 'pick' ? 'Abriendo…' : hasFiles ? 'Volver a elegir archivos' : 'Elegir archivos de Drive' }}
           </button>
-          <button v-if="hasFiles" class="pf-btn pf-btn--primary" :disabled="!!busy" @click="sync(false)">
+          <button v-if="hasFiles" class="pf-btn pf-btn--primary" :disabled="!!busy" @click="sync(true)">
             <RefreshCw :size="18" :stroke-width="1.75" :class="{ spin: busy === 'sync' }" />{{ busy === 'sync' ? 'Sincronizando…' : 'Sincronizar ahora' }}
           </button>
         </div>
