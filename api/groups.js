@@ -2,11 +2,13 @@
 import { requireOwner } from '../lib/server/session.js'
 import { db, ok } from '../lib/server/supabase.js'
 import { buildViews } from '../lib/server/views.js'
+import { ensureGroups } from '../lib/server/groups.js'
 
 export default async function handler(req, res) {
   if (!requireOwner(req, res)) return
   try {
     res.setHeader('Cache-Control', 'no-store')
+    await ensureGroups()
     if (req.method === 'POST') {
       const { key, groupId, targetWeight } = req.body ?? {}
       if (!key) return res.status(400).json({ error: 'Falta el activo' })

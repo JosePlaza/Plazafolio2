@@ -137,7 +137,7 @@ create table if not exists groups (
   target_weight numeric                -- 0..1, opcional
 );
 insert into groups (name, sort) values
-  ('Núcleo', 1), ('Satélite', 2), ('Dejar diluir', 3), ('Lista de sustitución', 4)
+  ('Núcleo', 1), ('Satélite', 2), ('Dividendos Núcleo', 3), ('Dividendos Satélite', 4), ('Dejar diluir', 5), ('Lista de sustitución', 6)
 on conflict (name) do nothing;
 create table if not exists group_members (
   group_id bigint not null references groups(id) on delete cascade,

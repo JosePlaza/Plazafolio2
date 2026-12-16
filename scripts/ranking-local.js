@@ -32,6 +32,6 @@ for (const it of items) {
   const r = scoreAsset({ prices: s.prices, dividends: div, fundamentals, currency: 'EUR' })
   it.date = today; it.result = { ...r, score: r.score ?? null }
 }
-const out = { date: today, items, groups: [{ id: 1, name: 'Núcleo' }, { id: 2, name: 'Satélite' }, { id: 3, name: 'Dejar diluir' }, { id: 4, name: 'Lista de sustitución' }], pending: 0, simulated: true }
+const out = { date: today, items, groups: [{ id: 1, name: 'Núcleo' }, { id: 2, name: 'Satélite' }, { id: 5, name: 'Dividendos Núcleo' }, { id: 6, name: 'Dividendos Satélite' }, { id: 3, name: 'Dejar diluir' }, { id: 4, name: 'Lista de sustitución' }], pending: 0, simulated: true }
 for (const i of items) console.log(i.held ? 'C' : '·', i.ticker.padEnd(6), (i.symbol ?? '-').padEnd(9), i.result ? `${i.result.score} ${i.result.signal} y=${i.result.yield} [${i.result.low}-${i.result.high}] cagr=${i.result.cagr} bands=${i.result.bands?.length}` : (i.reason ?? 'pendiente'))
 mkdirSync('out', { recursive: true }); writeFileSync('out/ranking.json', JSON.stringify(out))

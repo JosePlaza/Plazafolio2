@@ -9,7 +9,7 @@ const m = normalize(decodePortfolio(readFileSync('fixtures/Porfolio.portfolio'))
 const x = readCartera(readFileSync('fixtures/Cartera.xlsx'))
 for (const s of m.securities) s.yahoo_symbol = yahooSymbol(matchExcel(s, x.assets)?.ticker)
 const model = { securities: m.securities, transactions: m.transactions, excelAssets: x.assets.map((a) => ({ isin: a.isin, name: a.name, class_code: a.classCode })) }
-const groups = [{ id: 1, name: 'Núcleo', sort: 1 }, { id: 2, name: 'Satélite', sort: 2 }, { id: 3, name: 'Dejar diluir', sort: 3 }, { id: 4, name: 'Lista de sustitución', sort: 4 }]
+const groups = [{ id: 1, name: 'Núcleo', sort: 1 }, { id: 2, name: 'Satélite', sort: 2 }, { id: 5, name: 'Dividendos Núcleo', sort: 3 }, { id: 6, name: 'Dividendos Satélite', sort: 4 }, { id: 3, name: 'Dejar diluir', sort: 5 }, { id: 4, name: 'Lista de sustitución', sort: 6 }]
 const members = [{ security_key: 'BTC', group_id: 3 }, { security_key: 'IE000U9J8HX9', group_id: 2, target_weight: 0.03 }]
 const p = buildPortfolio(model, { taxonomies: m.taxonomies, groups, members, bitcoin: x.bitcoin, today: '2026-12-10' })
 console.log('abiertas', p.positions.length, 'cerradas', p.closed.length)
