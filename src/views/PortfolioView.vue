@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
 import { eur, pct, tone, css, byMonth } from '../lib/format'
@@ -47,6 +47,10 @@ const slices = computed(() => {
   return base.map((s, i) => ({ ...s, color: s.name === 'Sin grupo' || s.name === 'Otros' || /^Sin /.test(s.name) ? css('chart-6') : css(PALETTE[i % (PALETTE.length - 1)]) }))
 })
 const detail = computed(() => slices.value.find((s) => s.name === picked.value) ?? null)
+// El detalle se queda pintado (oculto) para que la card no cambie de alto y el fundido de salida tenga contenido
+const lastPicked = ref(null)
+watch(detail, (v) => { if (v) lastPicked.value = v.name })
+const shown = computed(() => detail.value ?? slices.value.find((s) => s.name === lastPicked.value) ?? slices.value[0] ?? null)
 const total = computed(() => (d.value ? agg('Cartera', d.value.positions) : null))
 
 const w = (x) => (x == null ? '—' : `${(x * 100).toFixed(1).replace('.', ',')} %`)
@@ -81,7 +85,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
           <AllocationPie :items="slices" :selected="picked" :center="detail ? w(detail.weight) : eur(d.total, { decimals: 0 })" :sub="detail ? detail.name : 'en total'" @select="picked = $event" />
         </div>
         <div class="panel">
-          <template v-if="!detail">
+          <section class="face" :class="{ on: !detail }" :inert="!!detail" :aria-hidden="!!detail">
             <p class="pf-overline">Resumen</p>
             <dl class="stats">
               <div><dt>Patrimonio</dt><dd class="pf-num big">{{ eur(d.total) }}</dd></div>
@@ -95,26 +99,28 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num">{{ w(s.weight) }}</b></button></li>
             </ul>
             <p class="body-sm muted">Pulsa un tramo para ver su detalle.</p>
-          </template>
-          <template v-else>
-            <button class="back body-sm" @click="picked = null"><ArrowLeft :size="16" :stroke-width="1.75" /> Volver al resumen</button>
-            <p class="pf-overline"><i class="sw" :style="{ background: detail.color }" /> {{ detail.name }}</p>
+          </section>
+          <section v-if="shown" class="face" :class="{ on: !!detail }" :inert="!detail" :aria-hidden="!detail">
+            <div class="det-head">
+              <p class="pf-overline"><i class="sw" :style="{ background: shown.color }" /> {{ shown.name }}</p>
+              <button class="back body-sm" @click="picked = null"><ArrowLeft :size="16" :stroke-width="1.75" /> Resumen</button>
+            </div>
             <dl class="stats">
-              <div><dt>Valor</dt><dd class="pf-num big">{{ eur(detail.value) }}</dd></div>
-              <div><dt>Peso</dt><dd class="pf-num big">{{ w(detail.weight) }}<span v-if="detail.target != null" class="muted small"> / objetivo {{ w(detail.target) }}</span></dd></div>
-              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(detail.unrealized)}`"><span class="nw">{{ eur(detail.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(detail.unrealizedPct) }}</span></dd></div>
-              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(detail.change)}`">{{ pct(detail.change) }}</dd></div>
-              <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(detail.income) }}</dd></div>
-              <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(detail.yoc, { sign: false }) }}</dd></div>
+              <div><dt>Valor</dt><dd class="pf-num big">{{ eur(shown.value) }}</dd></div>
+              <div><dt>Peso</dt><dd class="pf-num big">{{ w(shown.weight) }}<span v-if="shown.target != null" class="muted small"> / objetivo {{ w(shown.target) }}</span></dd></div>
+              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(shown.unrealized)}`"><span class="nw">{{ eur(shown.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(shown.unrealizedPct) }}</span></dd></div>
+              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(shown.change)}`">{{ pct(shown.change) }}</dd></div>
+              <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(shown.income) }}</dd></div>
+              <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(shown.yoc, { sign: false }) }}</dd></div>
             </dl>
-            <ul class="mini">
-              <li v-for="p in detail.items.slice(0, 6)" :key="p.id" @click="open(p)">
-                <AssetAvatar :logo="p.logo" :ticker="p.ticker" :dca="p.dca" :size="28" />
-                <span class="mini-name">{{ p.name }}</span><span class="pf-num">{{ eur(p.value, { decimals: 0 }) }}</span>
-              </li>
+            <p class="pf-overline chips-title">{{ shown.items.length }} {{ shown.items.length === 1 ? 'activo' : 'activos' }}</p>
+            <ul class="chips">
+              <li v-for="p in shown.items" :key="p.id"><button class="chip" :title="p.name" @click="open(p)">
+                <AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="20" />
+                <span class="chip-tk">{{ p.ticker }}</span><span class="chip-v pf-num">{{ eur(p.value, { decimals: 0 }) }}</span>
+              </button></li>
             </ul>
-            <p v-if="detail.items.length > 6" class="body-sm muted">y {{ detail.items.length - 6 }} más</p>
-          </template>
+          </section>
         </div>
       </div>
 
@@ -181,7 +187,18 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .toolbar .pf-seg { overflow-x: auto; max-width: 100%; }
 .toolbar .pf-seg button { white-space: nowrap; flex: none; }
 .alloc { display: grid; grid-template-columns: 1fr; gap: var(--space-4); align-items: center; }
-.panel { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.panel { display: grid; min-width: 0; align-self: stretch; }
+/* Resumen y detalle ocupan la misma celda: la card mide lo que el más alto y nunca cambia de alto; se cambia con un fundido */
+.face { grid-area: 1 / 1; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; opacity: 0; visibility: hidden; transition: opacity .22s ease, visibility 0s linear .22s; }
+.face.on { opacity: 1; visibility: visible; transition: opacity .22s ease .08s, visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .face, .face.on { transition: none; } }
+.det-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.chips-title { margin-top: var(--space-1) !important; }
+.chips { list-style: none; margin: 0; padding: 0 2px 2px 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: var(--space-2); flex: 1 1 0; min-height: 76px; overflow-y: auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); padding-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 6px; border-radius: var(--radius-full); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.chip:hover { border-color: var(--line-strong); }
+.chip-tk { font-weight: 500; }
+.chip-v { color: var(--ink-muted); font-size: 12px; }
 .panel p { margin: 0; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-5); margin: 0; }
 .stats dt { font-size: 12px; line-height: 16px; color: var(--ink-subtle); }
@@ -198,10 +215,6 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .nw { white-space: nowrap; }
 .sub { font-size: 12px; opacity: .85; }
 .back { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
-.mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.mini li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); cursor: pointer; font-size: 14px; }
-.mini li:hover .mini-name { color: var(--accent); }
-.mini-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-gain { color: var(--gain); } .t-loss { color: var(--loss); }
 .list-card { padding: var(--space-2) 0; overflow: hidden; }
 .sec-row td { padding-top: var(--space-5); background: transparent !important; border-bottom-color: var(--line); }

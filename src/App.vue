@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { RouterView, RouterLink, useRoute } from 'vue-router'
-import { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, ArrowLeftRight, ChartLine, Settings, Menu, X } from 'lucide-vue-next'
+import { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, Calculator, ArrowLeftRight, ChartLine, Settings, Menu, X } from 'lucide-vue-next'
 import { sections } from './router'
 import { sessionState } from './lib/session'
 import InstallHint from './components/InstallHint.vue'
@@ -19,7 +19,7 @@ onMounted(async () => {
   fetch('/api/sync?trigger=open', { method: 'POST', credentials: 'same-origin' })
     .then((r) => (r.ok ? r.json() : null)).then((r) => { if (r?.views) window.dispatchEvent(new Event('pf-synced')) }).catch(() => {})
 })
-const ICONS = { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, ArrowLeftRight, ChartLine, Settings }
+const ICONS = { LayoutDashboard, BriefcaseBusiness, HandCoins, ChartColumn, Target, Calculator, ArrowLeftRight, ChartLine, Settings }
 const icon = (name) => ICONS[name]
 </script>
 

@@ -1,0 +1,449 @@
+<script setup>
+// Simulaciones: Ponderar (cómo baja tu precio medio), FIFO (precio de adquisición en una venta), Interés compuesto y Objetivo de renta
+import { ref, computed, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { Info, TriangleAlert, Star } from 'lucide-vue-next'
+import '../lib/highcharts'
+import { Chart } from 'highcharts-vue'
+import { useView } from '../lib/useView'
+import { eur, pct, css, brandGradient } from '../lib/format'
+import { ponderarTable, newAvg, fifoSale, irpfVenta, compound, capitalFor, monthsTo, monthlyFor } from '../lib/simulate'
+import AssetAvatar from '../components/AssetAvatar.vue'
+import DateTile from '../components/DateTile.vue'
+import LogoLoader from '../components/LogoLoader.vue'
+
+const { d, error } = useView('data/simulations', (r) => Array.isArray(r.positions))
+const route = useRoute(), router = useRouter()
+const TABS = [['ponderar', 'Ponderar'], ['fifo', 'FIFO'], ['interes', 'Interés compuesto'], ['objetivo', 'Objetivo de renta']]
+const tab = computed(() => (TABS.some((t) => t[0] === route.query.ver) ? route.query.ver : 'ponderar'))
+const setTab = (v) => router.replace({ query: { ...route.query, ver: v } })
+
+const n = (x, dec = 2) => (x == null || !isFinite(x) ? '—' : x.toLocaleString('es-ES', { minimumFractionDigits: dec, maximumFractionDigits: dec }))
+const sh = (x) => (x == null ? '—' : x.toLocaleString('es-ES', { maximumFractionDigits: 4 }))
+const money = (x, dec = 2) => (x == null || !isFinite(x) ? '—' : `${n(x, dec)} €`) // precios: nunca se ocultan
+const pctOf = (a, b) => (a != null && b ? (a / b - 1) * 100 : null)
+const years = (m) => (m == null ? null : m < 12 ? `${m} ${m === 1 ? 'mes' : 'meses'}` : `${Math.floor(m / 12)} ${Math.floor(m / 12) === 1 ? 'año' : 'años'}${m % 12 ? ` y ${m % 12} ${m % 12 === 1 ? 'mes' : 'meses'}` : ''}`)
+const inYear = (m) => { const t = new Date(); t.setMonth(t.getMonth() + m); return t.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }) }
+const axis = () => ({ style: { color: css('ink-subtle'), fontSize: '11px', fontFamily: css('font-mono') } })
+const tip = () => ({ backgroundColor: css('surface-raised'), borderColor: css('line'), style: { color: css('ink') } })
+const store = (key, init) => {
+  let v = init
+  try { v = { ...init, ...JSON.parse(localStorage.getItem(key) ?? '{}') } } catch {}
+  const r = ref(v)
+  watch(r, (x) => { try { localStorage.setItem(key, JSON.stringify(x)) } catch {} }, { deep: true })
+  return r
+}
+
+// ── Activo elegido (compartido entre Ponderar y FIFO) ──
+const positions = computed(() => (d.value?.positions ?? []).filter((p) => p.shares > 0 && p.avgCost > 0))
+const withLots = computed(() => positions.value.filter((p) => p.lots.length))
+const pick = (list, prefer) => list.find((p) => p.key === route.query.activo) ?? prefer(list) ?? list[0] ?? null
+const setAsset = (key) => router.replace({ query: { ...route.query, activo: key } })
+
+// ── Ponderar ──
+const pPos = computed(() => pick(positions.value, (l) => [...l].sort((a, b) => a.price / a.avgCost - b.price / b.avgCost)[0]))
+const pf = ref({ amount: 200, fee: 1, price: null, step: 50, max: 1000 })
+watch(pPos, (p) => { if (p) pf.value.price = p.price }, { immediate: true })
+const pIn = computed(() => (pPos.value ? { shares: pPos.value.shares, avg: pPos.value.avgCost, price: Number(pf.value.price) || pPos.value.price, fee: Number(pf.value.fee) || 0 } : null))
+const pRows = computed(() => (pIn.value ? ponderarTable(pIn.value, { step: Math.max(5, Number(pf.value.step) || 50), max: Math.max(Number(pf.value.step) * 3, Number(pf.value.max) || 1000) }) : []))
+const pBest = computed(() => pRows.value.find((r) => r.best) ?? null)
+const pNew = computed(() => (pIn.value ? newAvg(pIn.value, Number(pf.value.amount) || 0) : null))
+const pUp = computed(() => pIn.value && pIn.value.price > pIn.value.avg)
+const pTitle = computed(() => {
+  if (!pIn.value) return ''
+  const a = Number(pf.value.amount) || 0
+  if (!a) return 'Elige cuánto aportarías'
+  return `Con ${eur(a, { decimals: 0, hide: false })} tu precio medio ${pUp.value ? 'sube' : 'baja'} de ${money(pIn.value.avg)} a ${money(pNew.value)}`
+})
+const pChart = computed(() => {
+  if (!pIn.value) return null
+  const max = pRows.value.at(-1)?.amount ?? 1000
+  const pts = []
+  for (let a = 0; a <= max; a += Math.max(1, max / 100)) pts.push([Math.round(a), newAvg(pIn.value, a)])
+  const a = Number(pf.value.amount) || 0
+  return {
+    chart: { backgroundColor: 'transparent', height: 260, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
+    title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
+    xAxis: { lineColor: css('line'), tickColor: 'transparent', labels: { ...axis(), formatter() { return `${this.value} €` } } },
+    yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: axis(),
+      plotLines: [
+        { value: pIn.value.avg, color: css('chart-yellow'), width: 1.5, dashStyle: 'ShortDash', zIndex: 3, label: { text: `Tu precio medio ${money(pIn.value.avg)}`, align: 'left', x: 4, y: -6, style: { color: css('chart-yellow'), fontSize: '11px' } } },
+      ] },
+    tooltip: { ...tip(), formatter() { return `Aportando <b>${this.x} €</b><br>Precio medio ${money(this.y)}` } },
+    plotOptions: { series: { animation: false, marker: { enabled: false } } },
+    series: [
+      { type: 'line', name: 'Nuevo precio medio', data: pts, color: brandGradient(), lineWidth: 3 },
+      { type: 'scatter', name: 'Tu aportación', data: a ? [[a, pNew.value]] : [], color: css('ink'), marker: { enabled: true, radius: 6, symbol: 'circle', lineColor: css('surface'), lineWidth: 2 } },
+      { type: 'scatter', name: 'Punto óptimo', data: pBest.value ? [[pBest.value.amount, pBest.value.avg]] : [], color: css('gain'), marker: { enabled: true, radius: 6, symbol: 'diamond', lineColor: css('surface'), lineWidth: 2 } },
+    ],
+  }
+})
+
+// ── FIFO ──
+const fPos = computed(() => pick(withLots.value, (l) => [...l].sort((a, b) => b.value * (b.price / b.avgCost - 1) - a.value * (a.price / a.avgCost - 1))[0]))
+const ff = ref({ qty: null, price: null, fee: 1 })
+watch(fPos, (p) => { if (p) { ff.value.qty = Math.round(p.shares * 1e4) / 1e4; ff.value.price = p.price } }, { immediate: true })
+const fRes = computed(() => (fPos.value ? fifoSale(fPos.value.lots, { qty: (Number(ff.value.qty) || 0) >= fPos.value.shares - 1e-4 ? fPos.value.shares : Math.max(0, Number(ff.value.qty) || 0), price: Number(ff.value.price) || 0, fee: Number(ff.value.fee) || 0 }) : null))
+const fTax = computed(() => (fRes.value ? irpfVenta(fRes.value.gain, d.value?.yearGains ?? 0) : 0))
+const fAvgGain = computed(() => (fRes.value ? fRes.value.proceeds - fRes.value.sold * fPos.value.avgCost : null))
+const fRecent = computed(() => fPos.value?.lastBuy && (Date.now() - Date.parse(fPos.value.lastBuy)) / 864e5 <= 61)
+const fTitle = computed(() => {
+  const r = fRes.value
+  if (!r || !r.sold) return 'Elige cuántos títulos venderías'
+  return `Vendiendo ${sh(r.sold)} títulos ${r.gain >= 0 ? 'ganarías' : 'perderías'} ${eur(Math.abs(r.gain), { hide: false })}`
+})
+const fdate = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+const fChart = computed(() => {
+  const r = fRes.value
+  if (!r) return null
+  const sale = Number(ff.value.price) || 0
+  return {
+    chart: { type: 'column', backgroundColor: 'transparent', height: 220, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
+    title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
+    xAxis: { categories: r.lots.map((l) => fdate(l.date)), lineColor: css('line'), tickColor: 'transparent', labels: axis() },
+    yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: axis(), softMax: sale * 1.05,
+      plotLines: [{ value: sale, color: css('gain'), width: 1.5, dashStyle: 'ShortDash', zIndex: 4, label: { text: `Venta ${money(sale)}`, align: 'left', x: 4, y: -6, style: { color: css('gain'), fontSize: '11px' } } }] },
+    tooltip: { ...tip(), formatter() { const l = r.lots[this.point.index]; return `<b>${fdate(l.date)}</b><br>${sh(l.shares)} títulos a ${money(l.unit)}<br>${l.take > 0 ? `Vendes ${sh(l.take)}` : 'No se vende'}` } },
+    plotOptions: { series: { animation: false, borderWidth: 0, borderRadius: 4 } },
+    series: [{ name: 'Precio del lote', data: r.lots.map((l) => ({ y: l.unit, color: l.take <= 0 ? css('chart-6') : l.rest > 1e-4 ? css('chart-5') : css('chart-1') })) }],
+  }
+})
+
+// ── Interés compuesto ──
+const ic = store('pf-sim-ic', { capital: null, monthly: null, years: 20, yieldPct: 4, taxPct: 19, growthPct: 3, raisePct: 0, inflationPct: 2, reinvest: true })
+const ob = store('pf-sim-objetivo', { target: 1000, yieldPct: 4, taxPct: 19, growthPct: 3, capital: null, monthly: null, years: 20 })
+watch(d, (x) => {
+  if (!x?.defaults) return
+  if (ic.value.capital == null) ic.value.capital = x.defaults.capital
+  if (ic.value.monthly == null) ic.value.monthly = x.defaults.monthly
+  if (ob.value.capital == null) ob.value.capital = x.defaults.capital
+  if (ob.value.monthly == null) ob.value.monthly = x.defaults.monthly
+}, { immediate: true })
+const num = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? v : Number(v) || 0]))
+const icRows = computed(() => compound({ ...num(ic.value), years: Math.min(60, Math.max(1, Number(ic.value.years) || 1)) }))
+const icEnd = computed(() => icRows.value.at(-1))
+const icDouble = computed(() => { const r = (Number(ic.value.yieldPct) || 0) * (1 - (Number(ic.value.taxPct) || 0) / 100) + (Number(ic.value.growthPct) || 0); return r > 0 ? 72 / r : null })
+const icChart = computed(() => {
+  const rows = icRows.value, x = rows.map((r) => r.year)
+  return {
+    chart: { type: 'area', backgroundColor: 'transparent', height: 300, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
+    title: { text: null }, credits: { enabled: false }, accessibility: { enabled: false },
+    legend: { enabled: true, align: 'left', itemStyle: { color: css('ink-muted'), fontWeight: '400', fontSize: '12px' } },
+    xAxis: { categories: x.map((y) => `${y}`), lineColor: css('line'), tickColor: 'transparent', labels: axis(), tickInterval: Math.ceil(x.length / 8) },
+    yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: { ...axis(), formatter() { return this.value >= 1e6 ? `${n(this.value / 1e6, 1)} M€` : `${n(this.value / 1000, 0)} k€` } } },
+    tooltip: { ...tip(), shared: true, formatter() { return `<b>${this.x === '0' ? 'Hoy' : `Año ${this.x}`}</b><br>` + this.points.map((p) => `<span style="color:${p.color}">●</span> ${p.series.name}: <b>${eur(p.y, { decimals: 0, hide: false })}</b>`).join('<br>') + `<br>Total: <b>${eur(this.points.reduce((a, p) => a + p.y, 0), { decimals: 0, hide: false })}</b>` } },
+    plotOptions: { area: { stacking: 'normal', lineWidth: 1.5, marker: { enabled: false }, fillOpacity: 0.35 }, series: { animation: false } },
+    series: [
+      { name: 'Dividendos reinvertidos', data: rows.map((r) => Math.round(r.divReinvested)), color: css('chart-green') },
+      { name: 'Revalorización', data: rows.map((r) => Math.round(r.growth)), color: css('chart-1') },
+      { name: 'De tu bolsillo', data: rows.map((r) => Math.round(r.contributed)), color: css('chart-6') },
+    ],
+  }
+})
+
+// ── Objetivo de renta ──
+const obIn = computed(() => num(ob.value))
+const obNeed = computed(() => capitalFor(obIn.value.target, obIn.value.yieldPct, obIn.value.taxPct))
+const obNow = computed(() => obIn.value.capital * obIn.value.yieldPct / 100 * (1 - obIn.value.taxPct / 100) / 12)
+const obMonths = computed(() => (isFinite(obNeed.value) ? monthsTo(obNeed.value, obIn.value) : null))
+const obMonthly = computed(() => (isFinite(obNeed.value) ? monthlyFor(obNeed.value, obIn.value, Math.max(1, obIn.value.years)) : null))
+const obTitle = computed(() => {
+  if (!isFinite(obNeed.value)) return 'Pon una rentabilidad por dividendo para calcularlo'
+  if (obMonths.value === 0) return `Ya lo tienes: tu cartera daría ${eur(obNow.value, { decimals: 0, hide: false })} al mes`
+  if (obMonths.value == null) return `Con ${eur(obIn.value.monthly, { decimals: 0, hide: false })} al mes no llegas en 60 años`
+  return `Con ${eur(obIn.value.monthly, { decimals: 0, hide: false })} al mes cobrarías ${eur(obIn.value.target, { decimals: 0, hide: false })} netos al mes en ${years(obMonths.value)}`
+})
+const obChart = computed(() => {
+  if (!isFinite(obNeed.value)) return null
+  const horizon = Math.min(60, Math.max(10, Math.ceil(((obMonths.value ?? 360) / 12) * 1.25)))
+  const rows = compound({ capital: obIn.value.capital, monthly: obIn.value.monthly, years: horizon, yieldPct: obIn.value.yieldPct, taxPct: obIn.value.taxPct, growthPct: obIn.value.growthPct, inflationPct: 0 })
+  return {
+    chart: { type: 'area', backgroundColor: 'transparent', height: 260, spacing: [8, 0, 0, 0], style: { fontFamily: css('font-sans') } },
+    title: { text: null }, credits: { enabled: false }, legend: { enabled: false }, accessibility: { enabled: false },
+    xAxis: { categories: rows.map((r) => `${r.year}`), lineColor: css('line'), tickColor: 'transparent', labels: axis(), tickInterval: Math.ceil(rows.length / 8) },
+    yAxis: { opposite: true, title: { text: null }, gridLineColor: css('line'), labels: { ...axis(), formatter() { return `${n(this.value, 0)} €` } }, softMax: obIn.value.target * 1.15,
+      plotLines: [{ value: obIn.value.target, color: css('accent'), width: 1.5, dashStyle: 'Dash', zIndex: 3, label: { text: `Objetivo ${eur(obIn.value.target, { decimals: 0, hide: false })}/mes`, align: 'left', x: 4, y: -6, style: { color: css('accent'), fontSize: '11px' } } }] },
+    tooltip: { ...tip(), formatter() { return `<b>${this.x === '0' ? 'Hoy' : `Año ${this.x}`}</b><br>Renta neta: <b>${eur(this.y, { decimals: 0, hide: false })}</b> al mes` } },
+    plotOptions: { area: { lineWidth: 3, marker: { enabled: false }, fillOpacity: 0.12 }, series: { animation: false } },
+    series: [{ name: 'Renta neta al mes', data: rows.map((r) => Math.round(r.monthlyIncome)), color: brandGradient(), fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(155,85,198,.28)'], [1, 'rgba(155,85,198,0)']] } }],
+  }
+})
+</script>
+
+<template>
+  <section class="page sims">
+    <p class="pf-overline">¿Y si…?</p>
+    <h1 class="h1 page-title">Simulaciones</h1>
+
+    <div v-if="error" class="pf-card empty">
+      <p class="body muted">{{ error.status === 401 ? 'Conecta Google Drive en Ajustes.' : error.message }}</p>
+      <RouterLink to="/ajustes" class="pf-btn pf-btn--primary">Ir a Ajustes</RouterLink>
+    </div>
+    <div v-else-if="d && d.empty" class="pf-card empty"><h2 class="h2">Aún no hay datos</h2><RouterLink to="/ajustes" class="pf-btn pf-btn--primary">Sincronizar en Ajustes</RouterLink></div>
+
+    <template v-else-if="d">
+      <div class="toolbar">
+        <div class="pf-seg" role="tablist" aria-label="Simulación">
+          <button v-for="t in TABS" :key="t[0]" role="tab" :aria-pressed="tab === t[0]" :aria-selected="tab === t[0]" @click="setTab(t[0])">{{ t[1] }}</button>
+        </div>
+      </div>
+
+      <!-- ═══ PONDERAR ═══ -->
+      <template v-if="tab === 'ponderar' && pPos">
+        <div class="pf-card form">
+          <div class="asset-pick">
+            <AssetAvatar :logo="pPos.logo" :ticker="pPos.ticker" :size="36" />
+            <label class="grow"><span class="lbl">Activo</span>
+              <select class="pf-input" :value="pPos.key" @change="setAsset($event.target.value)">
+                <option v-for="p in positions" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
+              </select>
+            </label>
+          </div>
+          <dl class="facts">
+            <div><dt>Títulos</dt><dd class="pf-num">{{ sh(pPos.shares) }}</dd></div>
+            <div><dt>Tu precio medio</dt><dd class="pf-num t-yellow">{{ money(pPos.avgCost) }}</dd></div>
+            <div><dt>Precio actual</dt><dd class="pf-num">{{ money(pPos.price) }}</dd></div>
+            <div><dt>Diferencia</dt><dd class="pf-num" :class="pPos.price >= pPos.avgCost ? 't-gain' : 't-loss'">{{ pct(pctOf(pPos.price, pPos.avgCost)) }}</dd></div>
+          </dl>
+          <div class="fields">
+            <label class="f-wide"><span class="lbl">Aportación</span>
+              <span class="range-row"><input v-model.number="pf.amount" type="range" min="0" :max="pf.max" :step="pf.step / 5" aria-label="Aportación" /><span class="unit-in"><input v-model.number="pf.amount" class="pf-input" type="number" min="0" inputmode="decimal" /> €</span></span>
+            </label>
+            <label><span class="lbl">Precio de compra</span><span class="unit-in"><input v-model.number="pf.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="pf.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
+          </div>
+        </div>
+
+        <div class="pf-card block">
+          <h2 class="h3">{{ pTitle }}</h2>
+          <div class="kpis">
+            <div class="kpi"><p class="pf-overline">Nuevo precio medio</p><p class="pf-num v">{{ money(pNew) }}</p><p class="body-sm" :class="pNew <= pIn.avg ? 't-gain' : 't-loss'">{{ pct(pctOf(pNew, pIn.avg)) }} · {{ money(pNew - pIn.avg) }}</p></div>
+            <div class="kpi"><p class="pf-overline">Títulos que compras</p><p class="pf-num v">{{ sh(Math.max(0, (pf.amount - pf.fee) / pIn.price)) }}</p><p class="body-sm muted">tendrías {{ sh(pIn.shares + Math.max(0, (pf.amount - pf.fee) / pIn.price)) }}</p></div>
+            <div class="kpi"><p class="pf-overline">Cotización frente a tu medio</p><p class="pf-num v">{{ pct(pctOf(pIn.price, pNew)) }}</p><p class="body-sm muted">ahora {{ pct(pctOf(pIn.price, pIn.avg)) }}</p></div>
+          </div>
+          <p v-if="pUp" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Cotiza por encima de tu precio medio: comprar ahora lo sube en vez de bajarlo.</p>
+          <Chart v-if="pChart" :options="pChart" />
+          <p v-if="pBest && !pUp" class="body-sm muted note"><Star :size="14" :stroke-width="1.75" class="t-gain" /> Punto óptimo en <b class="pf-num">{{ eur(pBest.amount, { decimals: 0, hide: false }) }}</b>: hasta ahí cada euro rebaja el precio medio más de lo que cuesta; a partir de ahí, cada euro rebaja menos. Es la columna MÁXIMO de tu Excel.</p>
+        </div>
+
+        <div class="pf-card list-card">
+          <div class="pad tbl-head"><h2 class="h3">Tabla de aportaciones</h2>
+            <span class="step-in body-sm muted">cada <input v-model.number="pf.step" class="pf-input mini" type="number" min="5" step="5" inputmode="numeric" aria-label="Paso" /> € hasta <input v-model.number="pf.max" class="pf-input mini" type="number" min="50" step="50" inputmode="numeric" aria-label="Máximo" /> €</span>
+          </div>
+          <table class="pf-table ptab">
+            <thead><tr><th class="is-num">Aportación</th><th class="is-num col-x">Títulos</th><th class="is-num">Precio medio</th><th class="is-num">Rebaja</th><th class="is-num col-x">Por cada 100 €</th></tr></thead>
+            <tbody>
+              <tr v-for="r in pRows" :key="r.amount" :class="{ best: r.best, sel: r.amount === pf.amount }" @click="pf.amount = r.amount">
+                <td class="is-num"><Star v-if="r.best" :size="13" :stroke-width="2" class="t-gain star" aria-label="óptimo" />{{ eur(r.amount, { decimals: 0, hide: false }) }}</td>
+                <td class="is-num col-x">{{ sh(r.shares) }}</td>
+                <td class="is-num">{{ money(r.avg) }}</td>
+                <td class="is-num" :class="r.cut >= 0 ? 't-gain' : 't-loss'">{{ money(-r.cut) }}</td>
+                <td class="is-num col-x muted">{{ money(-r.cut / r.amount * 100, 3) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- ═══ FIFO ═══ -->
+      <template v-else-if="tab === 'fifo' && fPos">
+        <div class="pf-card form">
+          <div class="asset-pick">
+            <AssetAvatar :logo="fPos.logo" :ticker="fPos.ticker" :size="36" />
+            <label class="grow"><span class="lbl">Activo</span>
+              <select class="pf-input" :value="fPos.key" @change="setAsset($event.target.value)">
+                <option v-for="p in withLots" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
+              </select>
+            </label>
+          </div>
+          <dl class="facts">
+            <div><dt>Títulos</dt><dd class="pf-num">{{ sh(fPos.shares) }}</dd></div>
+            <div><dt>Lotes</dt><dd class="pf-num">{{ fPos.lots.length }}</dd></div>
+            <div><dt>Precio medio (FIFO)</dt><dd class="pf-num t-yellow">{{ money(fRes.avgBefore) }}</dd></div>
+            <div><dt>Precio actual</dt><dd class="pf-num">{{ money(fPos.price) }}</dd></div>
+          </dl>
+          <div class="fields">
+            <label class="f-wide"><span class="lbl">Títulos a vender</span>
+              <span class="range-row"><input v-model.number="ff.qty" type="range" min="0" :max="fPos.shares" step="0.0001" aria-label="Títulos a vender" /><span class="unit-in"><input v-model.number="ff.qty" class="pf-input" type="number" min="0" :max="fPos.shares" step="0.0001" inputmode="decimal" /></span><button class="pf-btn pf-btn--ghost pf-btn--sm" @click="ff.qty = fPos.shares">Todo</button></span>
+            </label>
+            <label><span class="lbl">Precio de venta</span><span class="unit-in"><input v-model.number="ff.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="ff.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
+          </div>
+        </div>
+
+        <div class="pf-card block">
+          <h2 class="h3">{{ fTitle }}</h2>
+          <div class="kpis kpis-4">
+            <div class="kpi"><p class="pf-overline">Valor de adquisición</p><p class="pf-num v">{{ eur(fRes.cost, { hide: false }) }}</p><p class="body-sm muted">{{ money(fRes.unitCost) }} por título (FIFO)</p></div>
+            <div class="kpi"><p class="pf-overline">Valor de transmisión</p><p class="pf-num v">{{ eur(fRes.proceeds, { hide: false }) }}</p><p class="body-sm muted">menos la comisión de venta</p></div>
+            <div class="kpi"><p class="pf-overline">{{ fRes.gain >= 0 ? 'Ganancia' : 'Pérdida' }}</p><p class="pf-num v" :class="fRes.gain >= 0 ? 't-gain' : 't-loss'">{{ eur(fRes.gain, { sign: true, hide: false }) }}</p><p class="body-sm muted">{{ fTax >= 0 ? 'IRPF estimado' : 'Ahorro en IRPF' }} {{ eur(Math.abs(fTax), { hide: false }) }}</p></div>
+            <div class="kpi hl"><p class="pf-overline">Precio medio de lo que te queda</p><p class="pf-num v t-yellow">{{ fRes.restShares > 1e-4 ? money(fRes.avgAfter) : '—' }}</p><p class="body-sm muted">{{ fRes.restShares > 1e-4 ? `${sh(fRes.restShares)} títulos · antes ${money(fRes.avgBefore)}` : 'Lo vendes todo' }}</p></div>
+          </div>
+          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Con tu precio medio de la cartera ({{ money(fPos.avgCost) }}) saldría {{ eur(fAvgGain, { sign: true, hide: false }) }}, pero Hacienda usa FIFO: se venden primero los títulos más antiguos. El IRPF tiene en cuenta los {{ eur(d.yearGains, { sign: true, hide: false }) }} de ventas que ya llevas en {{ d.year }}.</p>
+          <p v-if="fRes.gain < 0 && fRecent" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Compraste el {{ fdate(fPos.lastBuy) }}: con menos de dos meses entre la compra y la venta, esa pérdida no se podría compensar este año (regla de los dos meses). Tampoco si vuelves a comprar en los dos meses siguientes.</p>
+          <Chart v-if="fChart" :options="fChart" />
+          <p class="body-sm muted legend-line"><i class="sq" style="background: var(--chart-1)" /> Se vende entero &nbsp; <i class="sq" style="background: var(--chart-5)" /> Se vende en parte &nbsp; <i class="sq" style="background: var(--chart-6)" /> Se queda</p>
+        </div>
+
+        <div class="pf-card list-card">
+          <div class="pad"><h2 class="h3">Lotes, del más antiguo al más nuevo</h2></div>
+          <ul class="lots">
+            <li v-for="(l, i) in fRes.lots" :key="i" :class="{ out: l.take <= 0 }">
+              <DateTile :date="l.date" />
+              <span class="lot-who">
+                <span class="lot-main"><b class="pf-num">{{ sh(l.shares) }}</b> títulos a <b class="pf-num">{{ money(l.unit) }}</b></span>
+                <span class="body-sm muted">{{ fdate(l.date) }}<template v-if="l.take > 0"> · vendes <b>{{ sh(l.take) }}</b><template v-if="l.rest > 1e-4">, te quedan {{ sh(l.rest) }}</template></template><template v-else> · se queda</template></span>
+                <span class="lot-bar"><span :style="{ width: `${(l.take / l.shares) * 100}%` }" /></span>
+              </span>
+              <span class="pf-num lot-g" :class="l.take <= 0 ? 'muted' : l.gain >= 0 ? 't-gain' : 't-loss'">{{ l.take > 0 ? eur(l.gain, { sign: true, hide: false }) : '—' }}</span>
+            </li>
+          </ul>
+          <p class="body-sm muted note pad"><Info :size="14" :stroke-width="1.75" /> El precio de cada lote incluye su comisión de compra. Es una estimación para decidir; el dato oficial es el informe fiscal del bróker.</p>
+        </div>
+      </template>
+
+      <!-- ═══ INTERÉS COMPUESTO ═══ -->
+      <template v-else-if="tab === 'interes'">
+        <div class="pf-card form">
+          <div class="fields f3">
+            <label><span class="lbl">Capital inicial</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Aportación mensual</span><span class="unit-in"><input v-model.number="ic.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Años</span><span class="range-row"><input v-model.number="ic.years" type="range" min="1" max="50" step="1" aria-label="Años" /><b class="pf-num yrs">{{ ic.years }}</b></span></label>
+            <label><span class="lbl">Rentabilidad por dividendo</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /> %</span><span class="hint">tu cartera hoy: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Revalorización anual</span><span class="unit-in"><input v-model.number="ic.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Retención de dividendos</span><span class="unit-in"><input v-model.number="ic.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Subida anual de la aportación</span><span class="unit-in"><input v-model.number="ic.raisePct" class="pf-input" type="number" step="0.5" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Inflación</span><span class="unit-in"><input v-model.number="ic.inflationPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
+            <label class="check"><input v-model="ic.reinvest" type="checkbox" /> <span>Reinvertir los dividendos</span></label>
+          </div>
+        </div>
+
+        <div class="pf-card block">
+          <h2 class="h3">En {{ ic.years }} {{ ic.years == 1 ? 'año' : 'años' }} tendrías {{ eur(icEnd.value, { decimals: 0, hide: false }) }}</h2>
+          <div class="kpis kpis-4">
+            <div class="kpi"><p class="pf-overline">De tu bolsillo</p><p class="pf-num v">{{ eur(icEnd.contributed, { decimals: 0, hide: false }) }}</p><p class="body-sm muted">{{ n(icEnd.contributed / icEnd.value * 100, 0) }} % del total</p></div>
+            <div class="kpi"><p class="pf-overline">Lo que ha puesto el mercado</p><p class="pf-num v t-gain">{{ eur(icEnd.value - icEnd.contributed, { decimals: 0, hide: false, sign: true }) }}</p><p class="body-sm muted">{{ eur(icEnd.growth, { decimals: 0, hide: false }) }} revalorización · {{ eur(icEnd.divReinvested, { decimals: 0, hide: false }) }} dividendos</p></div>
+            <div class="kpi"><p class="pf-overline">Renta neta al final</p><p class="pf-num v">{{ eur(icEnd.monthlyIncome, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">{{ eur(icEnd.divYear, { decimals: 0, hide: false }) }} netos el último año</p></div>
+            <div class="kpi"><p class="pf-overline">En euros de hoy</p><p class="pf-num v">{{ eur(icEnd.real, { decimals: 0, hide: false }) }}</p><p class="body-sm muted">con una inflación del {{ n(ic.inflationPct, 1) }} %</p></div>
+          </div>
+          <p v-if="!ic.reinvest" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Sin reinvertir, cobrarías {{ eur(icEnd.divPaid, { decimals: 0, hide: false }) }} en dividendos netos por el camino, que no están en el total.</p>
+          <Chart :options="icChart" />
+          <p v-if="icDouble" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> A un {{ n((ic.yieldPct * (1 - ic.taxPct / 100)) + ic.growthPct, 1) }} % al año (dividendo neto + revalorización), el dinero se duplica cada {{ n(icDouble, 0) }} años sin aportar nada (regla del 72). Mismo cálculo que tu hoja IC Calc: cada mes se aporta, se cobra el dividendo y el capital crece.</p>
+        </div>
+
+        <div class="pf-card list-card">
+          <div class="pad"><h2 class="h3">Año a año</h2></div>
+          <table class="pf-table ytab">
+            <thead><tr><th>Año</th><th class="is-num">Capital</th><th class="is-num col-x">De tu bolsillo</th><th class="is-num">Dividendo neto</th><th class="is-num col-x">Renta al mes</th></tr></thead>
+            <tbody><tr v-for="r in icRows.slice(1)" :key="r.year"><td class="pf-num">{{ r.year }}</td><td class="is-num">{{ eur(r.value, { decimals: 0, hide: false }) }}</td><td class="is-num col-x muted">{{ eur(r.contributed, { decimals: 0, hide: false }) }}</td><td class="is-num t-gain">{{ eur(r.divYear, { decimals: 0, hide: false }) }}</td><td class="is-num col-x">{{ eur(r.monthlyIncome, { decimals: 0, hide: false }) }}</td></tr></tbody>
+          </table>
+        </div>
+      </template>
+
+      <!-- ═══ OBJETIVO DE RENTA ═══ -->
+      <template v-else-if="tab === 'objetivo'">
+        <div class="pf-card form">
+          <div class="fields f3">
+            <label class="f-wide"><span class="lbl">Quiero cobrar al mes (neto)</span><span class="unit-in big-in"><input v-model.number="ob.target" class="pf-input" type="number" min="0" step="50" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Rentabilidad por dividendo</span><span class="unit-in"><input v-model.number="ob.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /> %</span><span class="hint">tu cartera hoy: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Retención de dividendos</span><span class="unit-in"><input v-model.number="ob.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Revalorización anual</span><span class="unit-in"><input v-model.number="ob.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Capital de hoy</span><span class="unit-in"><input v-model.number="ob.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Aportación mensual</span><span class="unit-in"><input v-model.number="ob.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Quiero llegar en</span><span class="unit-in"><input v-model.number="ob.years" class="pf-input" type="number" min="1" max="60" step="1" inputmode="numeric" /> años</span></label>
+          </div>
+        </div>
+
+        <div class="pf-card block">
+          <h2 class="h3">{{ obTitle }}</h2>
+          <div class="kpis kpis-4">
+            <div class="kpi hl"><p class="pf-overline">Capital necesario</p><p class="pf-num v">{{ isFinite(obNeed) ? eur(obNeed, { decimals: 0, hide: false }) : '—' }}</p><p class="body-sm muted">al {{ n(ob.yieldPct, 1) }} % con un {{ n(ob.taxPct, 0) }} % de retención</p></div>
+            <div class="kpi"><p class="pf-overline">Hoy cobrarías</p><p class="pf-num v">{{ eur(obNow, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">el {{ n(Math.min(100, obNow / ob.target * 100), 0) }} % del objetivo</p></div>
+            <div class="kpi"><p class="pf-overline">Con tu aportación</p><p class="pf-num v">{{ obMonths === 0 ? 'Ya' : obMonths == null ? '+60 años' : years(obMonths) }}</p><p class="body-sm muted">{{ obMonths ? inYear(obMonths) : '' }}</p></div>
+            <div class="kpi"><p class="pf-overline">Para llegar en {{ ob.years }} años</p><p class="pf-num v">{{ obMonthly == null ? '—' : eur(obMonthly, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">{{ obMonthly != null && obMonthly > ob.monthly ? `${eur(obMonthly - ob.monthly, { decimals: 0, hide: false })} más que ahora` : 'te sobra con lo que aportas' }}</p></div>
+          </div>
+          <Chart v-if="obChart" :options="obChart" />
+          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Renta neta que daría la cartera cada año si reinviertes los dividendos hasta llegar. Sin inflación: {{ eur(ob.target, { decimals: 0, hide: false }) }} dentro de 20 años comprarán menos que hoy.</p>
+        </div>
+      </template>
+    </template>
+    <LogoLoader v-else />
+  </section>
+</template>
+
+<style scoped>
+.sims { display: flex; flex-direction: column; gap: var(--space-4); }
+.page-title { margin-bottom: var(--space-2); }
+.toolbar { max-width: 100%; overflow-x: auto; }
+.toolbar .pf-seg button { white-space: nowrap; flex: none; }
+.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.asset-pick { display: flex; align-items: flex-end; gap: var(--space-3); }
+.grow { flex: 1; min-width: 0; }
+.grow select { width: 100%; }
+label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
+.hint { font-size: 12px; color: var(--ink-subtle); }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts dt { font-size: 12px; color: var(--ink-subtle); }
+.facts dd { margin: 2px 0 0; font-size: 16px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.f-wide { grid-column: 1 / -1; }
+.unit-in { display: flex; align-items: center; gap: 6px; color: var(--ink-muted); font-size: 14px; }
+.unit-in .pf-input { width: 100%; min-width: 0; font-family: var(--font-mono); }
+.big-in .pf-input { height: 48px; font-size: 20px; }
+.range-row { display: flex; align-items: center; gap: var(--space-3); }
+.range-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.range-row .unit-in { flex: 0 0 140px; }
+.yrs { min-width: 28px; text-align: right; font-size: 16px; }
+.check { flex-direction: row; align-items: center; gap: var(--space-2); font-size: 14px; align-self: end; height: 40px; }
+.check input { accent-color: var(--accent); width: 18px; height: 18px; }
+.block { display: flex; flex-direction: column; gap: var(--space-3); }
+.block .h3, .block p { margin: 0; }
+.kpis { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+.kpi { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-sunken); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi.hl { border-color: color-mix(in srgb, var(--brand-violet) 45%, var(--line)); }
+.kpi .v { font-size: 24px; line-height: 32px; font-weight: 600; color: var(--ink); }
+.per { font-size: 14px; font-weight: 400; color: var(--ink-muted); margin-left: 2px; }
+.note, .warn { display: block; }
+.note svg, .warn svg { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+.warn { color: var(--chart-2); }
+.t-gain { color: var(--gain); } .t-loss { color: var(--loss); } .t-yellow { color: var(--chart-yellow); }
+.legend-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.sq { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+.list-card { padding: var(--space-2) 0; overflow: hidden; }
+.pad { padding: var(--space-3) var(--space-4); }
+.pad .h3 { margin: 0; }
+.tbl-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.step-in { display: inline-flex; align-items: center; gap: 6px; }
+.pf-input.mini { width: 72px; height: 32px; font-family: var(--font-mono); }
+.ptab tbody tr { cursor: pointer; }
+.ptab tr.best td { background: color-mix(in srgb, var(--gain) 9%, transparent); }
+.ptab tr.sel td { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.star { vertical-align: -2px; margin-right: 6px; }
+.lots { list-style: none; margin: 0; padding: 0; }
+.lots li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+.lots li.out { opacity: .6; }
+.lot-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lot-main { font-size: 15px; }
+.lot-bar { display: block; height: 4px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; margin-top: 2px; }
+.lot-bar span { display: block; height: 100%; background: var(--chart-1); }
+.lot-g { white-space: nowrap; }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+@media (min-width: 700px) {
+  .facts { grid-template-columns: repeat(4, 1fr); }
+  .fields { grid-template-columns: 2fr 1fr 1fr; }
+  .fields.f3 { grid-template-columns: repeat(3, 1fr); }
+  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .kpis-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) { .kpis-4 { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 699px) {
+  .col-x { display: none; }
+  .fields .f-wide .range-row { flex-wrap: wrap; }
+  .f-wide .range-row input[type=range] { flex: 1 1 100%; }
+  .range-row .unit-in { flex: 1 1 120px; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .kpi { padding: var(--space-3); }
+  .kpi .v { font-size: 19px; line-height: 26px; }
+}
+</style>
