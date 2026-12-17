@@ -191,26 +191,28 @@ const obChart = computed(() => {
       <!-- ═══ PONDERAR ═══ -->
       <template v-if="tab === 'ponderar' && pPos">
         <div class="pf-card form">
-          <div class="asset-pick">
-            <AssetAvatar :logo="pPos.logo" :ticker="pPos.ticker" :size="36" />
-            <label class="grow"><span class="lbl">Activo</span>
-              <select class="pf-input" :value="pPos.key" @change="setAsset($event.target.value)">
-                <option v-for="p in positions" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
-              </select>
-            </label>
+          <div class="row1">
+            <div class="asset-pick">
+              <AssetAvatar :logo="pPos.logo" :ticker="pPos.ticker" :size="36" />
+              <label class="grow"><span class="lbl">Activo</span>
+                <select class="pf-input" :value="pPos.key" @change="setAsset($event.target.value)">
+                  <option v-for="p in positions" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
+                </select>
+              </label>
+            </div>
+            <dl class="facts">
+              <div><dt>Títulos</dt><dd class="pf-num">{{ sh(pPos.shares) }}</dd></div>
+              <div><dt>Tu precio medio</dt><dd class="pf-num t-yellow">{{ money(pPos.avgCost) }}</dd></div>
+              <div><dt>Precio actual</dt><dd class="pf-num">{{ money(pPos.price) }}</dd></div>
+              <div><dt>Diferencia</dt><dd class="pf-num" :class="pPos.price >= pPos.avgCost ? 't-gain' : 't-loss'">{{ pct(pctOf(pPos.price, pPos.avgCost)) }}</dd></div>
+            </dl>
           </div>
-          <dl class="facts">
-            <div><dt>Títulos</dt><dd class="pf-num">{{ sh(pPos.shares) }}</dd></div>
-            <div><dt>Tu precio medio</dt><dd class="pf-num t-yellow">{{ money(pPos.avgCost) }}</dd></div>
-            <div><dt>Precio actual</dt><dd class="pf-num">{{ money(pPos.price) }}</dd></div>
-            <div><dt>Diferencia</dt><dd class="pf-num" :class="pPos.price >= pPos.avgCost ? 't-gain' : 't-loss'">{{ pct(pctOf(pPos.price, pPos.avgCost)) }}</dd></div>
-          </dl>
-          <div class="fields">
-            <label class="f-wide"><span class="lbl">Aportación</span>
-              <span class="range-row"><input v-model.number="pf.amount" type="range" min="0" :max="pf.max" :step="pf.step / 5" aria-label="Aportación" /><span class="unit-in"><input v-model.number="pf.amount" class="pf-input" type="number" min="0" inputmode="decimal" /> €</span></span>
+          <div class="row2">
+            <label class="slide"><span class="lbl">Aportación <b class="pf-num amt">{{ eur(pf.amount || 0, { decimals: 0, hide: false }) }}</b></span>
+              <input v-model.number="pf.amount" type="range" min="0" :max="pf.max" :step="pf.step / 5" aria-label="Aportación" />
             </label>
-            <label><span class="lbl">Precio de compra</span><span class="unit-in"><input v-model.number="pf.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="pf.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
+            <label class="small"><span class="lbl">Precio de compra</span><span class="unit-in"><input v-model.number="pf.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
+            <label class="small xs"><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="pf.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
           </div>
         </div>
 
@@ -248,26 +250,28 @@ const obChart = computed(() => {
       <!-- ═══ FIFO ═══ -->
       <template v-else-if="tab === 'fifo' && fPos">
         <div class="pf-card form">
-          <div class="asset-pick">
-            <AssetAvatar :logo="fPos.logo" :ticker="fPos.ticker" :size="36" />
-            <label class="grow"><span class="lbl">Activo</span>
-              <select class="pf-input" :value="fPos.key" @change="setAsset($event.target.value)">
-                <option v-for="p in withLots" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
-              </select>
-            </label>
+          <div class="row1">
+            <div class="asset-pick">
+              <AssetAvatar :logo="fPos.logo" :ticker="fPos.ticker" :size="36" />
+              <label class="grow"><span class="lbl">Activo</span>
+                <select class="pf-input" :value="fPos.key" @change="setAsset($event.target.value)">
+                  <option v-for="p in withLots" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
+                </select>
+              </label>
+            </div>
+            <dl class="facts">
+              <div><dt>Títulos</dt><dd class="pf-num">{{ sh(fPos.shares) }}</dd></div>
+              <div><dt>Lotes</dt><dd class="pf-num">{{ fPos.lots.length }}</dd></div>
+              <div><dt>Precio medio (FIFO)</dt><dd class="pf-num t-yellow">{{ money(fRes.avgBefore) }}</dd></div>
+              <div><dt>Precio actual</dt><dd class="pf-num">{{ money(fPos.price) }}</dd></div>
+            </dl>
           </div>
-          <dl class="facts">
-            <div><dt>Títulos</dt><dd class="pf-num">{{ sh(fPos.shares) }}</dd></div>
-            <div><dt>Lotes</dt><dd class="pf-num">{{ fPos.lots.length }}</dd></div>
-            <div><dt>Precio medio (FIFO)</dt><dd class="pf-num t-yellow">{{ money(fRes.avgBefore) }}</dd></div>
-            <div><dt>Precio actual</dt><dd class="pf-num">{{ money(fPos.price) }}</dd></div>
-          </dl>
-          <div class="fields">
-            <label class="f-wide"><span class="lbl">Títulos a vender</span>
-              <span class="range-row"><input v-model.number="ff.qty" type="range" min="0" :max="fPos.shares" step="0.0001" aria-label="Títulos a vender" /><span class="unit-in"><input v-model.number="ff.qty" class="pf-input" type="number" min="0" :max="fPos.shares" step="0.0001" inputmode="decimal" /></span><button class="pf-btn pf-btn--ghost pf-btn--sm" @click="ff.qty = fPos.shares">Todo</button></span>
+          <div class="row2">
+            <label class="slide"><span class="lbl">Títulos a vender <b class="pf-num amt">{{ sh(fRes.sold) }}</b><button type="button" class="link-btn" @click.prevent="ff.qty = fPos.shares">Todo</button></span>
+              <input v-model.number="ff.qty" type="range" min="0" :max="fPos.shares" step="0.0001" aria-label="Títulos a vender" />
             </label>
-            <label><span class="lbl">Precio de venta</span><span class="unit-in"><input v-model.number="ff.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="ff.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
+            <label class="small"><span class="lbl">Precio de venta</span><span class="unit-in"><input v-model.number="ff.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
+            <label class="small xs"><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="ff.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
           </div>
         </div>
 
@@ -383,7 +387,14 @@ const obChart = computed(() => {
 label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
 .hint { font-size: 12px; color: var(--ink-subtle); }
-.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; padding: var(--space-4) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; }
+.row1 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: end; }
+.slide { grid-column: 1 / -1; }
+.slide input[type=range] { width: 100%; height: 40px; margin: 0; accent-color: var(--accent); }
+.slide .lbl { display: flex; align-items: baseline; gap: var(--space-2); }
+.amt { font-size: 15px; color: var(--accent); font-weight: 600; }
+.link-btn { margin-left: auto; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
 .facts dt { font-size: 12px; color: var(--ink-subtle); }
 .facts dd { margin: 2px 0 0; font-size: 16px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -430,13 +441,15 @@ label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lot-g { white-space: nowrap; }
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 @media (min-width: 700px) {
-  .facts { grid-template-columns: repeat(4, 1fr); }
+  .facts { grid-template-columns: repeat(4, minmax(0, auto)); justify-content: start; column-gap: var(--space-8); }
+  .row2 { grid-template-columns: minmax(0, 1fr) 150px 110px; }
+  .slide { grid-column: auto; }
   .fields { grid-template-columns: 2fr 1fr 1fr; }
   .fields.f3 { grid-template-columns: repeat(3, 1fr); }
   .kpis { grid-template-columns: repeat(3, 1fr); }
   .kpis-4 { grid-template-columns: repeat(2, 1fr); }
 }
-@media (min-width: 1100px) { .kpis-4 { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1100px) { .kpis-4 { grid-template-columns: repeat(4, 1fr); } .row1 { grid-template-columns: minmax(260px, 380px) 1fr; align-items: end; gap: var(--space-8); } .facts { padding-bottom: 6px; } }
 @media (max-width: 699px) {
   .col-x { display: none; }
   .fields .f-wide .range-row { flex-wrap: wrap; }
