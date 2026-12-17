@@ -311,14 +311,14 @@ const obChart = computed(() => {
       <template v-else-if="tab === 'interes'">
         <div class="pf-card form">
           <div class="fields f3">
-            <label><span class="lbl">Capital inicial</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Aportación mensual</span><span class="unit-in"><input v-model.number="ic.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /> €</span></label>
+            <label><span class="lbl">Capital inicial (€)</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Aportación mensual (€)</span><span class="unit-in"><input v-model.number="ic.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /></span></label>
             <label class="yrs-field"><span class="lbl">Años</span><span class="range-row"><input v-model.number="ic.years" type="range" min="1" max="50" step="1" aria-label="Años" /><b class="pf-num yrs">{{ ic.years }}</b></span></label>
-            <label><span class="lbl">Rentabilidad por dividendo</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /> %</span><span class="hint">tu cartera hoy: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
-            <label><span class="lbl">Revalorización anual</span><span class="unit-in"><input v-model.number="ic.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
-            <label><span class="lbl">Retención de dividendos</span><span class="unit-in"><input v-model.number="ic.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /> %</span></label>
-            <label><span class="lbl">Subida anual de la aportación</span><span class="unit-in"><input v-model.number="ic.raisePct" class="pf-input" type="number" step="0.5" inputmode="decimal" /> %</span></label>
-            <label><span class="lbl">Inflación</span><span class="unit-in"><input v-model.number="ic.inflationPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
+            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span><span class="hint">tu cartera: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Revalorización anual (%)</span><span class="unit-in"><input v-model.number="ic.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Retención de dividendos (%)</span><span class="unit-in"><input v-model.number="ic.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Subida anual de la aportación (%)</span><span class="unit-in"><input v-model.number="ic.raisePct" class="pf-input" type="number" step="0.5" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Inflación (%)</span><span class="unit-in"><input v-model.number="ic.inflationPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
             <label class="check"><input v-model="ic.reinvest" type="checkbox" /> <span>Reinvertir los dividendos</span></label>
           </div>
         </div>
@@ -349,13 +349,13 @@ const obChart = computed(() => {
       <template v-else-if="tab === 'objetivo'">
         <div class="pf-card form">
           <div class="fields f3">
-            <label class="f-wide"><span class="lbl">Quiero cobrar al mes (neto)</span><span class="unit-in big-in"><input v-model.number="ob.target" class="pf-input" type="number" min="0" step="50" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Rentabilidad por dividendo</span><span class="unit-in"><input v-model.number="ob.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /> %</span><span class="hint">tu cartera hoy: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
-            <label><span class="lbl">Retención de dividendos</span><span class="unit-in"><input v-model.number="ob.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /> %</span></label>
-            <label><span class="lbl">Revalorización anual</span><span class="unit-in"><input v-model.number="ob.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /> %</span></label>
-            <label><span class="lbl">Capital de hoy</span><span class="unit-in"><input v-model.number="ob.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Aportación mensual</span><span class="unit-in"><input v-model.number="ob.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /> €</span></label>
-            <label><span class="lbl">Quiero llegar en</span><span class="unit-in"><input v-model.number="ob.years" class="pf-input" type="number" min="1" max="60" step="1" inputmode="numeric" /> años</span></label>
+            <label class="f-wide"><span class="lbl">Quiero cobrar al mes, neto (€)</span><span class="unit-in big-in"><input v-model.number="ob.target" class="pf-input" type="number" min="0" step="50" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ob.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span><span class="hint">tu cartera: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Retención de dividendos (%)</span><span class="unit-in"><input v-model.number="ob.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Revalorización anual (%)</span><span class="unit-in"><input v-model.number="ob.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Capital de hoy (€)</span><span class="unit-in"><input v-model.number="ob.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Aportación mensual (€)</span><span class="unit-in"><input v-model.number="ob.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /></span></label>
+            <label><span class="lbl">Años para llegar</span><span class="unit-in"><input v-model.number="ob.years" class="pf-input" type="number" min="1" max="60" step="1" inputmode="numeric" /></span></label>
           </div>
         </div>
 
@@ -392,7 +392,7 @@ const obChart = computed(() => {
 .grow select { width: 100%; }
 label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
-.hint { font-size: 12px; color: var(--ink-subtle); }
+.hint { font-size: 12px; color: var(--ink-subtle); white-space: nowrap; }
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; }
 .row1 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); align-items: end; }
@@ -453,7 +453,12 @@ label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .fields { grid-template-columns: 2fr 1fr 1fr; }
   /* Interés compuesto y Objetivo: campos ajustados a su contenido, seguidos en fila */
   .fields.f3 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4) var(--space-6); }
-  .fields.f3 > label { flex: 0 0 auto; }
+  .fields.f3 > label { flex: 0 0 auto; width: 112px; }
+  .fields.f3 > label.yrs-field { width: auto; }
+  .fields.f3 > label.check { width: auto; }
+  .fields.f3 > label:has(.big-in) { width: 160px; }
+  /* Etiquetas en hasta dos líneas, pegadas al campo, para que todos los campos queden alineados */
+  .fields.f3 .lbl { min-height: 32px; display: flex; align-items: flex-end; line-height: 16px; }
   .fields.f3 .unit-in .pf-input { width: 112px; }
   .fields.f3 .big-in .pf-input { width: 160px; }
   .fields.f3 .yrs-field .range-row { height: 40px; }
