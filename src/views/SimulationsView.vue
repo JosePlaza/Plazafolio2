@@ -1,5 +1,6 @@
 <script setup>
 // Simulaciones: Ponderar (cómo baja tu precio medio), FIFO (precio de adquisición en una venta), Interés compuesto y Objetivo de renta
+import Num from '../components/Num.vue'
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Info, TriangleAlert, Star } from 'lucide-vue-next'
@@ -201,14 +202,14 @@ const obChart = computed(() => {
               </label>
             </div>
             <dl class="facts">
-              <div><dt>Títulos</dt><dd class="pf-num">{{ sh(pPos.shares) }}</dd></div>
-              <div><dt>Tu precio medio</dt><dd class="pf-num t-yellow">{{ money(pPos.avgCost) }}</dd></div>
-              <div><dt>Precio actual</dt><dd class="pf-num">{{ money(pPos.price) }}</dd></div>
-              <div><dt>Diferencia</dt><dd class="pf-num" :class="pPos.price >= pPos.avgCost ? 't-gain' : 't-loss'">{{ pct(pctOf(pPos.price, pPos.avgCost)) }}</dd></div>
+              <div><dt>Títulos</dt><dd class="pf-num"><Num kind="num" :value="pPos.shares" :max-decimals="4" /></dd></div>
+              <div><dt>Tu precio medio</dt><dd class="pf-num t-yellow"><Num :value="pPos.avgCost" :hide="false" /></dd></div>
+              <div><dt>Precio actual</dt><dd class="pf-num"><Num :value="pPos.price" :hide="false" /></dd></div>
+              <div><dt>Diferencia</dt><dd class="pf-num" :class="pPos.price >= pPos.avgCost ? 't-gain' : 't-loss'"><Num kind="pct" :value="pctOf(pPos.price, pPos.avgCost)" /></dd></div>
             </dl>
           </div>
           <div class="row2">
-            <label class="slide"><span class="lbl">Aportación <b class="pf-num amt">{{ eur(pf.amount || 0, { decimals: 0, hide: false }) }}</b></span>
+            <label class="slide"><span class="lbl">Aportación <b class="pf-num amt"><Num :value="pf.amount || 0" :decimals="0" :hide="false" /></b></span>
               <input v-model.number="pf.amount" type="range" min="0" :max="pf.max" :step="pf.step / 5" aria-label="Aportación" />
             </label>
             <label class="small"><span class="lbl">Precio de compra</span><span class="unit-in"><input v-model.number="pf.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
@@ -219,13 +220,13 @@ const obChart = computed(() => {
         <div class="pf-card block">
           <h2 class="h3">{{ pTitle }}</h2>
           <div class="kpis">
-            <div class="kpi"><p class="pf-overline">Nuevo precio medio</p><p class="pf-num v">{{ money(pNew) }}</p><p class="body-sm" :class="pNew <= pIn.avg ? 't-gain' : 't-loss'">{{ pct(pctOf(pNew, pIn.avg)) }} · {{ money(pNew - pIn.avg) }}</p></div>
-            <div class="kpi"><p class="pf-overline">Títulos que compras</p><p class="pf-num v">{{ sh(Math.max(0, (pf.amount - pf.fee) / pIn.price)) }}</p><p class="body-sm muted">tendrías {{ sh(pIn.shares + Math.max(0, (pf.amount - pf.fee) / pIn.price)) }}</p></div>
-            <div class="kpi"><p class="pf-overline">Cotización frente a tu medio</p><p class="pf-num v">{{ pct(pctOf(pIn.price, pNew)) }}</p><p class="body-sm muted">ahora {{ pct(pctOf(pIn.price, pIn.avg)) }}</p></div>
+            <div class="kpi"><p class="pf-overline">Nuevo precio medio</p><p class="pf-num v"><Num :value="pNew" :hide="false" /></p><p class="body-sm" :class="pNew <= pIn.avg ? 't-gain' : 't-loss'"><Num kind="pct" :value="pctOf(pNew, pIn.avg)" /> · <Num :value="pNew - pIn.avg" :hide="false" /></p></div>
+            <div class="kpi"><p class="pf-overline">Títulos que compras</p><p class="pf-num v"><Num kind="num" :value="Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p><p class="body-sm muted">tendrías <Num kind="num" :value="pIn.shares + Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p></div>
+            <div class="kpi"><p class="pf-overline">Cotización frente a tu medio</p><p class="pf-num v"><Num kind="pct" :value="pctOf(pIn.price, pNew)" /></p><p class="body-sm muted">ahora <Num kind="pct" :value="pctOf(pIn.price, pIn.avg)" /></p></div>
           </div>
           <p v-if="pUp" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Cotiza por encima de tu precio medio: comprar ahora lo sube en vez de bajarlo.</p>
           <Chart v-if="pChart" :options="pChart" />
-          <p v-if="pBest && !pUp" class="body-sm muted note"><Star :size="14" :stroke-width="1.75" class="t-gain" /> Punto óptimo en <b class="pf-num">{{ eur(pBest.amount, { decimals: 0, hide: false }) }}</b>: hasta ahí cada euro rebaja el precio medio más de lo que cuesta; a partir de ahí, cada euro rebaja menos. Es la columna MÁXIMO de tu Excel.</p>
+          <p v-if="pBest && !pUp" class="body-sm muted note"><Star :size="14" :stroke-width="1.75" class="t-gain" /> Punto óptimo en <b class="pf-num"><Num :value="pBest.amount" :decimals="0" :hide="false" /></b>: hasta ahí cada euro rebaja el precio medio más de lo que cuesta; a partir de ahí, cada euro rebaja menos. Es la columna MÁXIMO de tu Excel.</p>
         </div>
 
         <div class="pf-card list-card">
@@ -260,14 +261,14 @@ const obChart = computed(() => {
               </label>
             </div>
             <dl class="facts">
-              <div><dt>Títulos</dt><dd class="pf-num">{{ sh(fPos.shares) }}</dd></div>
+              <div><dt>Títulos</dt><dd class="pf-num"><Num kind="num" :value="fPos.shares" :max-decimals="4" /></dd></div>
               <div><dt>Lotes</dt><dd class="pf-num">{{ fPos.lots.length }}</dd></div>
-              <div><dt>Precio medio (FIFO)</dt><dd class="pf-num t-yellow">{{ money(fRes.avgBefore) }}</dd></div>
-              <div><dt>Precio actual</dt><dd class="pf-num">{{ money(fPos.price) }}</dd></div>
+              <div><dt>Precio medio (FIFO)</dt><dd class="pf-num t-yellow"><Num :value="fRes.avgBefore" :hide="false" /></dd></div>
+              <div><dt>Precio actual</dt><dd class="pf-num"><Num :value="fPos.price" :hide="false" /></dd></div>
             </dl>
           </div>
           <div class="row2">
-            <label class="slide"><span class="lbl">Títulos a vender <b class="pf-num amt">{{ sh(fRes.sold) }}</b><button type="button" class="link-btn" @click.prevent="ff.qty = fPos.shares">Todo</button></span>
+            <label class="slide"><span class="lbl">Títulos a vender <b class="pf-num amt"><Num kind="num" :value="fRes.sold" :max-decimals="4" /></b><button type="button" class="link-btn" @click.prevent="ff.qty = fPos.shares">Todo</button></span>
               <input v-model.number="ff.qty" type="range" min="0" :max="fPos.shares" step="0.0001" aria-label="Títulos a vender" />
             </label>
             <label class="small"><span class="lbl">Precio de venta</span><span class="unit-in"><input v-model.number="ff.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
@@ -278,12 +279,12 @@ const obChart = computed(() => {
         <div class="pf-card block">
           <h2 class="h3">{{ fTitle }}</h2>
           <div class="kpis kpis-4">
-            <div class="kpi"><p class="pf-overline">Valor de adquisición</p><p class="pf-num v">{{ eur(fRes.cost, { hide: false }) }}</p><p class="body-sm muted">{{ money(fRes.unitCost) }} por título (FIFO)</p></div>
-            <div class="kpi"><p class="pf-overline">Valor de transmisión</p><p class="pf-num v">{{ eur(fRes.proceeds, { hide: false }) }}</p><p class="body-sm muted">menos la comisión de venta</p></div>
-            <div class="kpi"><p class="pf-overline">{{ fRes.gain >= 0 ? 'Ganancia' : 'Pérdida' }}</p><p class="pf-num v" :class="fRes.gain >= 0 ? 't-gain' : 't-loss'">{{ eur(fRes.gain, { sign: true, hide: false }) }}</p><p class="body-sm muted">{{ fTax >= 0 ? 'IRPF estimado' : 'Ahorro en IRPF' }} {{ eur(Math.abs(fTax), { hide: false }) }}</p></div>
+            <div class="kpi"><p class="pf-overline">Valor de adquisición</p><p class="pf-num v"><Num :value="fRes.cost" :hide="false" /></p><p class="body-sm muted"><Num :value="fRes.unitCost" :hide="false" /> por título (FIFO)</p></div>
+            <div class="kpi"><p class="pf-overline">Valor de transmisión</p><p class="pf-num v"><Num :value="fRes.proceeds" :hide="false" /></p><p class="body-sm muted">menos la comisión de venta</p></div>
+            <div class="kpi"><p class="pf-overline">{{ fRes.gain >= 0 ? 'Ganancia' : 'Pérdida' }}</p><p class="pf-num v" :class="fRes.gain >= 0 ? 't-gain' : 't-loss'"><Num :value="fRes.gain" sign :hide="false" /></p><p class="body-sm muted">{{ fTax >= 0 ? 'IRPF estimado' : 'Ahorro en IRPF' }} <Num :value="Math.abs(fTax)" :hide="false" /></p></div>
             <div class="kpi hl"><p class="pf-overline">Precio medio de lo que te queda</p><p class="pf-num v t-yellow">{{ fRes.restShares > 1e-4 ? money(fRes.avgAfter) : '—' }}</p><p class="body-sm muted">{{ fRes.restShares > 1e-4 ? `${sh(fRes.restShares)} títulos · antes ${money(fRes.avgBefore)}` : 'Lo vendes todo' }}</p></div>
           </div>
-          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Con tu precio medio de la cartera ({{ money(fPos.avgCost) }}) saldría {{ eur(fAvgGain, { sign: true, hide: false }) }}, pero Hacienda usa FIFO: se venden primero los títulos más antiguos. El IRPF tiene en cuenta los {{ eur(d.yearGains, { sign: true, hide: false }) }} de ventas que ya llevas en {{ d.year }}.</p>
+          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Con tu precio medio de la cartera (<Num :value="fPos.avgCost" :hide="false" />) saldría <Num :value="fAvgGain" sign :hide="false" />, pero Hacienda usa FIFO: se venden primero los títulos más antiguos. El IRPF tiene en cuenta los <Num :value="d.yearGains" sign :hide="false" /> de ventas que ya llevas en {{ d.year }}.</p>
           <p v-if="fRes.gain < 0 && fRecent" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Compraste el {{ fdate(fPos.lastBuy) }}: con menos de dos meses entre la compra y la venta, esa pérdida no se podría compensar este año (regla de los dos meses). Tampoco si vuelves a comprar en los dos meses siguientes.</p>
           <Chart v-if="fChart" :options="fChart" />
           <p class="body-sm muted legend-line"><i class="sq" style="background: var(--chart-1)" /> Se vende entero &nbsp; <i class="sq" style="background: var(--chart-5)" /> Se vende en parte &nbsp; <i class="sq" style="background: var(--chart-6)" /> Se queda</p>
@@ -323,14 +324,14 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">En {{ ic.years }} {{ ic.years == 1 ? 'año' : 'años' }} tendrías {{ eur(icEnd.value, { decimals: 0, hide: false }) }}</h2>
+          <h2 class="h3">En {{ ic.years }} {{ ic.years == 1 ? 'año' : 'años' }} tendrías <Num :value="icEnd.value" :decimals="0" :hide="false" /></h2>
           <div class="kpis kpis-4">
-            <div class="kpi"><p class="pf-overline">De tu bolsillo</p><p class="pf-num v">{{ eur(icEnd.contributed, { decimals: 0, hide: false }) }}</p><p class="body-sm muted">{{ n(icEnd.contributed / icEnd.value * 100, 0) }} % del total</p></div>
-            <div class="kpi"><p class="pf-overline">Lo que ha puesto el mercado</p><p class="pf-num v t-gain">{{ eur(icEnd.value - icEnd.contributed, { decimals: 0, hide: false, sign: true }) }}</p><p class="body-sm muted">{{ eur(icEnd.growth, { decimals: 0, hide: false }) }} revalorización · {{ eur(icEnd.divReinvested, { decimals: 0, hide: false }) }} dividendos</p></div>
-            <div class="kpi"><p class="pf-overline">Renta neta al final</p><p class="pf-num v">{{ eur(icEnd.monthlyIncome, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">{{ eur(icEnd.divYear, { decimals: 0, hide: false }) }} netos el último año</p></div>
-            <div class="kpi"><p class="pf-overline">En euros de hoy</p><p class="pf-num v">{{ eur(icEnd.real, { decimals: 0, hide: false }) }}</p><p class="body-sm muted">con una inflación del {{ n(ic.inflationPct, 1) }} %</p></div>
+            <div class="kpi"><p class="pf-overline">De tu bolsillo</p><p class="pf-num v"><Num :value="icEnd.contributed" :decimals="0" :hide="false" /></p><p class="body-sm muted">{{ n(icEnd.contributed / icEnd.value * 100, 0) }} % del total</p></div>
+            <div class="kpi"><p class="pf-overline">Lo que ha puesto el mercado</p><p class="pf-num v t-gain"><Num :value="icEnd.value - icEnd.contributed" :decimals="0" sign :hide="false" /></p><p class="body-sm muted"><Num :value="icEnd.growth" :decimals="0" :hide="false" /> revalorización · <Num :value="icEnd.divReinvested" :decimals="0" :hide="false" /> dividendos</p></div>
+            <div class="kpi"><p class="pf-overline">Renta neta al final</p><p class="pf-num v"><Num :value="icEnd.monthlyIncome" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted"><Num :value="icEnd.divYear" :decimals="0" :hide="false" /> netos el último año</p></div>
+            <div class="kpi"><p class="pf-overline">En euros de hoy</p><p class="pf-num v"><Num :value="icEnd.real" :decimals="0" :hide="false" /></p><p class="body-sm muted">con una inflación del {{ n(ic.inflationPct, 1) }} %</p></div>
           </div>
-          <p v-if="!ic.reinvest" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Sin reinvertir, cobrarías {{ eur(icEnd.divPaid, { decimals: 0, hide: false }) }} en dividendos netos por el camino, que no están en el total.</p>
+          <p v-if="!ic.reinvest" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Sin reinvertir, cobrarías <Num :value="icEnd.divPaid" :decimals="0" :hide="false" /> en dividendos netos por el camino, que no están en el total.</p>
           <Chart :options="icChart" />
           <p v-if="icDouble" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> A un {{ n((ic.yieldPct * (1 - ic.taxPct / 100)) + ic.growthPct, 1) }} % al año (dividendo neto + revalorización), el dinero se duplica cada {{ n(icDouble, 0) }} años sin aportar nada (regla del 72). Mismo cálculo que tu hoja IC Calc: cada mes se aporta, se cobra el dividendo y el capital crece.</p>
         </div>
@@ -362,12 +363,12 @@ const obChart = computed(() => {
           <h2 class="h3">{{ obTitle }}</h2>
           <div class="kpis kpis-4">
             <div class="kpi hl"><p class="pf-overline">Capital necesario</p><p class="pf-num v">{{ isFinite(obNeed) ? eur(obNeed, { decimals: 0, hide: false }) : '—' }}</p><p class="body-sm muted">al {{ n(ob.yieldPct, 1) }} % con un {{ n(ob.taxPct, 0) }} % de retención</p></div>
-            <div class="kpi"><p class="pf-overline">Hoy cobrarías</p><p class="pf-num v">{{ eur(obNow, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">el {{ n(Math.min(100, obNow / ob.target * 100), 0) }} % del objetivo</p></div>
+            <div class="kpi"><p class="pf-overline">Hoy cobrarías</p><p class="pf-num v"><Num :value="obNow" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted">el {{ n(Math.min(100, obNow / ob.target * 100), 0) }} % del objetivo</p></div>
             <div class="kpi"><p class="pf-overline">Con tu aportación</p><p class="pf-num v">{{ obMonths === 0 ? 'Ya' : obMonths == null ? '+60 años' : years(obMonths) }}</p><p class="body-sm muted">{{ obMonths ? inYear(obMonths) : '' }}</p></div>
             <div class="kpi"><p class="pf-overline">Para llegar en {{ ob.years }} años</p><p class="pf-num v">{{ obMonthly == null ? '—' : eur(obMonthly, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">{{ obMonthly != null && obMonthly > ob.monthly ? `${eur(obMonthly - ob.monthly, { decimals: 0, hide: false })} más que ahora` : 'te sobra con lo que aportas' }}</p></div>
           </div>
           <Chart v-if="obChart" :options="obChart" />
-          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Renta neta que daría la cartera cada año si reinviertes los dividendos hasta llegar. Sin inflación: {{ eur(ob.target, { decimals: 0, hide: false }) }} dentro de 20 años comprarán menos que hoy.</p>
+          <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Renta neta que daría la cartera cada año si reinviertes los dividendos hasta llegar. Sin inflación: <Num :value="ob.target" :decimals="0" :hide="false" /> dentro de 20 años comprarán menos que hoy.</p>
         </div>
       </template>
     </template>

@@ -13,6 +13,7 @@
     "dev:api": "npx --yes vercel@68.9.0 dev --listen 3000"
   },
   "dependencies": {
+    "@number-flow/vue": "^0.5.2",
     "@supabase/supabase-js": "^2.101.1",
     "fflate": "^0.8.2",
     "highcharts": "^12.5.0",

@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CalendarClock, CircleCheck } from 'lucide-vue-next'
@@ -97,14 +98,14 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
       <!-- RESUMEN -->
       <template v-if="tab === 'resumen'">
         <div class="kpis">
-          <div class="pf-card pf-stat"><p class="pf-overline">Cobrado 12 meses</p><p class="pf-stat__value">{{ eur(d.net12m) }}</p>
-            <div class="pf-stat__meta">neto · {{ eur(d.gross12m, { decimals: 0 }) }} bruto<template v-if="d.growth != null"> · <span :class="d.growth >= 0 ? 't-gain' : 't-loss'">{{ pct(d.growth) }}</span></template></div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Previsión 12 meses</p><p class="pf-stat__value">{{ eur(d.forward12m) }}</p>
-            <div class="pf-stat__meta">unos {{ eur(d.monthlyAvg) }} al mes · {{ d.payersCount }} pagadores</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value">{{ pct(d.yieldOnValue, { sign: false }) }}</p>
-            <div class="pf-stat__meta">neta sobre el valor actual · {{ pct(d.yieldOnCost, { sign: false }) }} sobre lo invertido</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Retenido 12 meses</p><p class="pf-stat__value">{{ eur(d.tax12m) }}</p>
-            <div class="pf-stat__meta">{{ pct(d.taxRate, { sign: false }) }} del bruto · intereses {{ eur(d.interest12m, { decimals: 0 }) }}</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Cobrado 12 meses</p><p class="pf-stat__value"><Num :value="d.net12m" /></p>
+            <div class="pf-stat__meta">neto · <Num :value="d.gross12m" :decimals="0" /> bruto<template v-if="d.growth != null"> · <span :class="d.growth >= 0 ? 't-gain' : 't-loss'"><Num kind="pct" :value="d.growth" /></span></template></div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Previsión 12 meses</p><p class="pf-stat__value"><Num :value="d.forward12m" /></p>
+            <div class="pf-stat__meta">unos <Num :value="d.monthlyAvg" /> al mes · {{ d.payersCount }} pagadores</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value"><Num kind="pct" :value="d.yieldOnValue" :sign="false" /></p>
+            <div class="pf-stat__meta">neta sobre el valor actual · <Num kind="pct" :value="d.yieldOnCost" :sign="false" /> sobre lo invertido</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Retenido 12 meses</p><p class="pf-stat__value"><Num :value="d.tax12m" /></p>
+            <div class="pf-stat__meta"><Num kind="pct" :value="d.taxRate" :sign="false" /> del bruto · intereses <Num :value="d.interest12m" :decimals="0" /></div></div>
         </div>
 
         <div class="pf-card block">

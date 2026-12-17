@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -11,8 +12,6 @@ import EvolutionChart from '../components/EvolutionChart.vue'
 
 const { d, error, load } = useView('data/summary', (r) => !(r.total == null || !r.goal))
 
-const intPart = (n) => eur(Math.trunc(n), { decimals: 0 }).replace(' €', '')
-const cents = (n) => (privateMode.value ? '' : ',' + Math.abs(n).toFixed(2).split('.')[1] + ' €')
 const goalPct = computed(() => (d.value ? Math.min(d.value.total / d.value.goal.amount, 1) : 0))
 const income12 = computed(() => (d.value ? d.value.dividends12m + d.value.interest12m : 0))
 const marketGain = computed(() => (d.value ? d.value.total - d.value.bitcoin - d.value.contributed : 0))
@@ -48,27 +47,27 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
             <component :is="privateMode ? EyeOff : Eye" :size="18" :stroke-width="1.75" />
           </button>
         </div>
-        <p class="hero-value">{{ intPart(d.total) }}<span class="cents">{{ cents(d.total) }}</span></p>
+        <p class="hero-value"><Num :value="d.total" /></p>
         <div class="pf-stat__meta">
           <span class="pf-delta" :class="`pf-delta--${tone(d.dayChangePct)}`">
-            <component :is="d.dayChange >= 0 ? TrendingUp : TrendingDown" :size="14" :stroke-width="1.75" aria-hidden="true" />{{ pct(d.dayChangePct) }}
+            <component :is="d.dayChange >= 0 ? TrendingUp : TrendingDown" :size="14" :stroke-width="1.75" aria-hidden="true" /><Num kind="pct" :value="d.dayChangePct" />
           </span>
-          <span>hoy · {{ eur(d.dayChange, { sign: true }) }} · cierre del {{ fdate(d.lastPriceDate) }}</span>
+          <span>hoy · <Num :value="d.dayChange" sign /> · cierre del {{ fdate(d.lastPriceDate) }}</span>
         </div>
       </header>
 
       <!-- KPIs -->
       <div class="kpis">
-        <div class="pf-card pf-stat"><p class="pf-overline">Ganancia sobre lo aportado</p><p class="pf-stat__value" :class="`t-${tone(marketGain)}`">{{ eur(marketGain, { sign: true }) }}</p><div class="pf-stat__meta">aportado neto {{ eur(d.contributed, { decimals: 0 }) }} · sin Bitcoin</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Rentas 12 meses</p><p class="pf-stat__value">{{ eur(income12) }}</p><div class="pf-stat__meta">{{ eur(d.dividends12m, { decimals: 0 }) }} dividendos · {{ eur(d.interest12m, { decimals: 0 }) }} intereses</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Efectivo</p><p class="pf-stat__value">{{ eur(d.cash) }}</p><div class="pf-stat__meta">{{ (d.cash / d.total * 100).toFixed(1).replace('.', ',') }} % de la cartera</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Ganancia sobre lo aportado</p><p class="pf-stat__value" :class="`t-${tone(marketGain)}`"><Num :value="marketGain" sign /></p><div class="pf-stat__meta">aportado neto <Num :value="d.contributed" :decimals="0" /> · sin Bitcoin</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Rentas 12 meses</p><p class="pf-stat__value"><Num :value="income12" /></p><div class="pf-stat__meta"><Num :value="d.dividends12m" :decimals="0" /> dividendos · <Num :value="d.interest12m" :decimals="0" /> intereses</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Efectivo</p><p class="pf-stat__value"><Num :value="d.cash" /></p><div class="pf-stat__meta">{{ (d.cash / d.total * 100).toFixed(1).replace('.', ',') }} % de la cartera</div></div>
       </div>
 
       <!-- Meta -->
       <div class="pf-card goal">
         <div class="goal-head">
           <h2 class="h3">{{ privateMode ? 'Progreso hacia tu meta' : `Llevas el ${(goalPct * 100).toFixed(1).replace('.', ',')} % de tu meta` }}</h2>
-          <span class="body-sm muted">meta {{ eur(d.goal.amount, { decimals: 0 }) }} · faltan {{ eur(d.goal.amount - d.total, { decimals: 0 }) }}</span>
+          <span class="body-sm muted">meta <Num :value="d.goal.amount" :decimals="0" /> · faltan <Num :value="d.goal.amount - d.total" :decimals="0" /></span>
         </div>
         <div class="goal-bar" role="img" :aria-label="`${(goalPct * 100).toFixed(1)} % de la meta`"><span class="pf-brand-gradient" :style="{ width: `${goalPct * 100}%` }" /></div>
       </div>
@@ -99,6 +98,7 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
 .hero-top .pf-overline { margin: 0; }
 .hero-value { margin: var(--space-1) 0 var(--space-2); font-family: var(--font-mono); font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cents { color: var(--ink-muted); }
+.hero-value :deep(number-flow-vue)::part(fraction), .hero-value :deep(number-flow-vue)::part(right) { color: var(--ink-muted); }
 .kpis { display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
 .kpis .pf-stat { min-width: 0; padding: var(--space-5); }
 .kpis .pf-stat .pf-overline { margin: 0; }

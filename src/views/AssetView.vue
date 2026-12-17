@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ChevronRight, ChevronDown, Check, Layers } from 'lucide-vue-next'
@@ -97,23 +98,23 @@ onUnmounted(() => document.removeEventListener('click', close))
       </header>
 
       <div class="hero">
-        <p class="value pf-num">{{ eur(d.value) }}</p>
+        <p class="value pf-num"><Num :value="d.value" /></p>
         <p class="body-sm muted">
           <span class="pf-delta" :class="`pf-delta--${tone(d.change)}`">{{ d.change == null ? 's/d' : pct(d.change) }}</span>
-          hoy · {{ w(d.weight) }} de la cartera · plusvalía <span :class="`t-${tone(d.unrealized)}`">{{ eur(d.unrealized, { sign: true }) }} ({{ pct(d.unrealizedPct) }})</span>
+          hoy · <Num kind="pct" :value="(d.weight) == null ? null : (d.weight) * 100" :decimals="1" :sign="false" /> de la cartera · plusvalía <span :class="`t-${tone(d.unrealized)}`"><Num :value="d.unrealized" sign /> (<Num kind="pct" :value="d.unrealizedPct" />)</span>
         </p>
       </div>
 
       <div class="pf-card">
         <dl class="facts">
           <div><dt>Títulos</dt><dd class="pf-num">{{ privateMode ? '•••' : num(d.shares) }}</dd></div>
-          <div><dt>Precio medio</dt><dd class="pf-num">{{ eur(d.avgCost, { hide: false }) }}</dd></div>
-          <div><dt>Precio actual</dt><dd class="pf-num">{{ eur(d.price, { hide: false }) }}</dd></div>
-          <div><dt>Coste</dt><dd class="pf-num">{{ eur(d.cost) }}</dd></div>
-          <div><dt>Dividendos cobrados</dt><dd class="pf-num">{{ eur(d.totals.dividends) }}</dd></div>
-          <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(d.income12m) }}</dd></div>
+          <div><dt>Precio medio</dt><dd class="pf-num"><Num :value="d.avgCost" :hide="false" /></dd></div>
+          <div><dt>Precio actual</dt><dd class="pf-num"><Num :value="d.price" :hide="false" /></dd></div>
+          <div><dt>Coste</dt><dd class="pf-num"><Num :value="d.cost" /></dd></div>
+          <div><dt>Dividendos cobrados</dt><dd class="pf-num"><Num :value="d.totals.dividends" /></dd></div>
+          <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="d.income12m" /></dd></div>
           <div><dt>Yield on cost</dt><dd class="pf-num">{{ d.yieldOnCost ? pct(d.yieldOnCost, { sign: false }) : '—' }}</dd></div>
-          <div><dt>Comisiones</dt><dd class="pf-num">{{ eur(d.totals.fees) }}</dd></div>
+          <div><dt>Comisiones</dt><dd class="pf-num"><Num :value="d.totals.fees" /></dd></div>
           <div><dt>Sector</dt><dd>{{ d.sector }}</dd></div>
           <div><dt>Región</dt><dd>{{ d.region }}</dd></div>
           <div><dt>Primera compra</dt><dd>{{ fdate(d.firstBuy) }}</dd></div>
@@ -133,7 +134,7 @@ onUnmounted(() => document.removeEventListener('click', close))
 
       <div class="pf-card list-card">
         <div class="pad"><h2 class="h3">Movimientos</h2>
-          <p class="body-sm muted">{{ d.totals.count }} movimientos · comprado {{ eur(d.totals.bought) }}<template v-if="d.totals.sold"> · vendido {{ eur(d.totals.sold) }}</template> · dividendos {{ eur(d.totals.dividends) }} netos ({{ eur(d.totals.withheld) }} retenidos)</p></div>
+          <p class="body-sm muted">{{ d.totals.count }} movimientos · comprado <Num :value="d.totals.bought" /><template v-if="d.totals.sold"> · vendido <Num :value="d.totals.sold" /></template> · dividendos <Num :value="d.totals.dividends" /> netos (<Num :value="d.totals.withheld" /> retenidos)</p></div>
         <table class="pf-table">
           <thead><tr><th>Fecha</th><th>Tipo</th><th class="is-num col-x">Títulos</th><th class="is-num col-x">Precio</th><th class="is-num">Importe</th><th class="is-num col-x">Comisión / retención</th></tr></thead>
           <tbody><template v-for="g in byMonth(d.movements)" :key="g.key">

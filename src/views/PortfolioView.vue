@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import { ref, computed, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
@@ -76,24 +77,24 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
         <div class="pf-seg" role="group" aria-label="Agrupar por">
           <button v-for="m in MODES" :key="m[0]" :aria-pressed="by === m[0]" @click="setBy(m[0])">{{ m[1] }}</button>
         </div>
-        <span class="body-sm muted">{{ d.positions.length }} posiciones · {{ eur(d.total) }}</span>
+        <span class="body-sm muted">{{ d.positions.length }} posiciones · <Num :value="d.total" /></span>
       </div>
 
       <!-- Distribución: donut + resumen o detalle del tramo elegido -->
       <div class="pf-card alloc">
         <div class="pie">
-          <AllocationPie :items="slices" :selected="picked" :center="detail ? w(detail.weight) : eur(d.total, { decimals: 0 })" :sub="detail ? detail.name : 'en total'" @select="picked = $event" />
+          <AllocationPie :items="slices" :selected="picked" :center-value="detail ? detail.weight * 100 : d.total" :center-kind="detail ? 'pct' : 'eur'" :center-decimals="detail ? 1 : 0" :sub="detail ? detail.name : 'en total'" @select="picked = $event" />
         </div>
         <div class="panel">
           <section class="face" :class="{ on: !detail }" :inert="!!detail" :aria-hidden="!!detail">
             <p class="pf-overline">Resumen</p>
             <dl class="stats">
-              <div><dt>Patrimonio</dt><dd class="pf-num big">{{ eur(d.total) }}</dd></div>
+              <div><dt>Patrimonio</dt><dd class="pf-num big"><Num :value="d.total" /></dd></div>
               <div><dt>Posiciones</dt><dd class="pf-num big">{{ d.positions.length }}</dd></div>
-              <div><dt>Plusvalía latente</dt><dd class="pf-num" :class="`t-${tone(total.unrealized)}`"><span class="nw">{{ eur(total.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(total.unrealizedPct) }}</span></dd></div>
-              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(total.change)}`">{{ pct(total.change) }}</dd></div>
-              <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(total.income) }}</dd></div>
-              <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(total.yoc, { sign: false }) }}</dd></div>
+              <div><dt>Plusvalía latente</dt><dd class="pf-num" :class="`t-${tone(total.unrealized)}`"><span class="nw"><Num :value="total.unrealized" sign /></span> <span class="nw sub"><Num kind="pct" :value="total.unrealizedPct" /></span></dd></div>
+              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(total.change)}`"><Num kind="pct" :value="total.change" /></dd></div>
+              <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="total.income" /></dd></div>
+              <div><dt>Yield on cost</dt><dd class="pf-num"><Num kind="pct" :value="total.yoc" :sign="false" /></dd></div>
             </dl>
             <ul class="legend">
               <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num">{{ w(s.weight) }}</b></button></li>
@@ -106,12 +107,12 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <button class="back body-sm" @click="picked = null"><ArrowLeft :size="16" :stroke-width="1.75" /> Resumen</button>
             </div>
             <dl class="stats">
-              <div><dt>Valor</dt><dd class="pf-num big">{{ eur(shown.value) }}</dd></div>
-              <div><dt>Peso</dt><dd class="pf-num big">{{ w(shown.weight) }}<span v-if="shown.target != null" class="muted small"> / objetivo {{ w(shown.target) }}</span></dd></div>
-              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(shown.unrealized)}`"><span class="nw">{{ eur(shown.unrealized, { sign: true }) }}</span> <span class="nw sub">{{ pct(shown.unrealizedPct) }}</span></dd></div>
-              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(shown.change)}`">{{ pct(shown.change) }}</dd></div>
-              <div><dt>Renta 12 meses</dt><dd class="pf-num">{{ eur(shown.income) }}</dd></div>
-              <div><dt>Yield on cost</dt><dd class="pf-num">{{ pct(shown.yoc, { sign: false }) }}</dd></div>
+              <div><dt>Valor</dt><dd class="pf-num big"><Num :value="shown.value" /></dd></div>
+              <div><dt>Peso</dt><dd class="pf-num big"><Num kind="pct" :value="(shown.weight) == null ? null : (shown.weight) * 100" :decimals="1" :sign="false" /><span v-if="shown.target != null" class="muted small"> / objetivo <Num kind="pct" :value="(shown.target) == null ? null : (shown.target) * 100" :decimals="1" :sign="false" /></span></dd></div>
+              <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(shown.unrealized)}`"><span class="nw"><Num :value="shown.unrealized" sign /></span> <span class="nw sub"><Num kind="pct" :value="shown.unrealizedPct" /></span></dd></div>
+              <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(shown.change)}`"><Num kind="pct" :value="shown.change" /></dd></div>
+              <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="shown.income" /></dd></div>
+              <div><dt>Yield on cost</dt><dd class="pf-num"><Num kind="pct" :value="shown.yoc" :sign="false" /></dd></div>
             </dl>
             <p class="pf-overline chips-title">{{ shown.items.length }} {{ shown.items.length === 1 ? 'activo' : 'activos' }}</p>
             <ul class="chips">
@@ -158,7 +159,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
       <!-- Vendidos -->
       <div v-if="d.closed.length" class="pf-card list-card">
         <button class="closed-toggle" :aria-expanded="showClosed" @click="showClosed = !showClosed">
-          <span class="h3">Vendidos</span><span class="body-sm muted">{{ d.closed.length }} activos · resultado {{ eur(d.closed.reduce((a, c) => a + c.result, 0), { sign: true }) }}</span>
+          <span class="h3">Vendidos</span><span class="body-sm muted">{{ d.closed.length }} activos · resultado <Num :value="d.closed.reduce((a, c) => a + c.result, 0)" sign /></span>
         </button>
         <table v-if="showClosed" class="pf-table closed">
           <thead><tr><th>Vendido</th><th>Activo</th><th class="is-num col-m">Plusvalía</th><th class="is-num col-m">Dividendos</th><th class="is-num">Resultado</th></tr></thead>

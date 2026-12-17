@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ChartColumn, ChevronRight, Info } from 'lucide-vue-next'
@@ -114,10 +115,10 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
       <!-- Rentabilidad -->
       <template v-if="tab === 'rentabilidad'">
         <div class="kpis">
-          <div class="pf-card pf-stat"><p class="pf-overline">Tu cartera</p><p class="pf-stat__value" :class="`t-${win.mine >= 0 ? 'gain' : 'loss'}`">{{ pct(win.mine) }}</p><div class="pf-stat__meta">rentabilidad del periodo (TTWROR)</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">{{ benchName }}</p><p class="pf-stat__value">{{ pct(win.bench) }}</p><div class="pf-stat__meta">{{ bench === 'sp' ? d.benchmarkSp : d.benchmark }}</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Tu cartera</p><p class="pf-stat__value" :class="`t-${win.mine >= 0 ? 'gain' : 'loss'}`"><Num kind="pct" :value="win.mine" /></p><div class="pf-stat__meta">rentabilidad del periodo (TTWROR)</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">{{ benchName }}</p><p class="pf-stat__value"><Num kind="pct" :value="win.bench" /></p><div class="pf-stat__meta">{{ bench === 'sp' ? d.benchmarkSp : d.benchmark }}</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">Anualizada</p><p class="pf-stat__value">{{ d.returns.ttwrorAnnual == null ? '—' : pct(d.returns.ttwrorAnnual) }}</p><div class="pf-stat__meta">desde {{ fmon(d.start) }}, al año</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">TIR</p><p class="pf-stat__value">{{ pct(d.returns.irr) }}</p><div class="pf-stat__meta">anual, teniendo en cuenta cuándo aportas</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">TIR</p><p class="pf-stat__value"><Num kind="pct" :value="d.returns.irr" /></p><div class="pf-stat__meta">anual, teniendo en cuenta cuándo aportas</div></div>
         </div>
         <div class="pf-card chart">
           <div class="chart-head">
@@ -133,7 +134,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
           <CompareChart :points="win.points" mode="returns" :bench-name="benchName" />
         </div>
         <div class="pf-card note-card">
-          <p class="body">De los <b class="pf-num">{{ eur(d.returns.value, { decimals: 0 }) }}</b> que tienes en Trade Republic, <b class="pf-num">{{ eur(d.returns.contributed, { decimals: 0 }) }}</b> los has aportado tú y <b class="pf-num" :class="`t-${d.returns.gain >= 0 ? 'gain' : 'loss'}`">{{ eur(d.returns.gain, { decimals: 0, sign: true }) }}</b> los ha puesto el mercado.</p>
+          <p class="body">De los <b class="pf-num"><Num :value="d.returns.value" :decimals="0" /></b> que tienes en Trade Republic, <b class="pf-num"><Num :value="d.returns.contributed" :decimals="0" /></b> los has aportado tú y <b class="pf-num" :class="`t-${d.returns.gain >= 0 ? 'gain' : 'loss'}`"><Num :value="d.returns.gain" :decimals="0" sign /></b> los ha puesto el mercado.</p>
           <p class="body-sm muted"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> La TTWROR mide cómo lo han hecho tus inversiones sin el efecto de cuándo aportas; la TIR sí lo tiene en cuenta. Incluye el efectivo de la cuenta y deja fuera Bitcoin.</p>
         </div>
       </template>
@@ -146,10 +147,10 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
           <CompareChart :points="ddPoints" mode="drawdown" />
         </div>
         <div class="kpis kpis-3">
-          <div class="pf-card pf-stat"><p class="pf-overline">Caída máxima</p><p class="pf-stat__value">{{ pct(d.risk.maxDrawdown?.pct ?? 0) }}</p>
-            <div class="pf-stat__meta"><template v-if="d.risk.maxDrawdown">del {{ fdate(d.risk.maxDrawdown.peak) }} al {{ fdate(d.risk.maxDrawdown.trough) }} · </template>MSCI World {{ pct(d.risk.benchMaxDrawdown) }}</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Volatilidad anual</p><p class="pf-stat__value">{{ pct(d.risk.volatility, { sign: false }) }}</p><div class="pf-stat__meta">MSCI World {{ pct(d.risk.benchVolatility, { sign: false }) }}</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Distancia a máximos</p><p class="pf-stat__value">{{ pct(d.risk.fromPeak) }}</p><div class="pf-stat__meta">MSCI World {{ pct(d.risk.benchFromPeak) }}</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Caída máxima</p><p class="pf-stat__value"><Num kind="pct" :value="d.risk.maxDrawdown?.pct ?? 0" /></p>
+            <div class="pf-stat__meta"><template v-if="d.risk.maxDrawdown">del {{ fdate(d.risk.maxDrawdown.peak) }} al {{ fdate(d.risk.maxDrawdown.trough) }} · </template>MSCI World <Num kind="pct" :value="d.risk.benchMaxDrawdown" /></div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Volatilidad anual</p><p class="pf-stat__value"><Num kind="pct" :value="d.risk.volatility" :sign="false" /></p><div class="pf-stat__meta">MSCI World <Num kind="pct" :value="d.risk.benchVolatility" :sign="false" /></div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Distancia a máximos</p><p class="pf-stat__value"><Num kind="pct" :value="d.risk.fromPeak" /></p><div class="pf-stat__meta">MSCI World <Num kind="pct" :value="d.risk.benchFromPeak" /></div></div>
         </div>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> El efectivo de la cuenta cuenta como parte de la cartera, así que amortigua las caídas. Sin Bitcoin.</p>
         <div v-if="d.riskReturn?.points?.length" class="pf-card chart">
@@ -169,7 +170,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
       <template v-else-if="tab === 'diversificacion'">
         <div class="pf-card chart">
           <h2 class="h3">{{ divTitle }}</h2>
-          <p class="body-sm muted">Las 10 mayores posiciones · la línea marca el peso máximo por posición de tus reglas ({{ Math.round(LIMIT_ * 100) }} %) · las 5 mayores suman el {{ w(d.diversification.top5) }}</p>
+          <p class="body-sm muted">Las 10 mayores posiciones · la línea marca el peso máximo por posición de tus reglas ({{ Math.round(LIMIT_ * 100) }} %) · las 5 mayores suman el <Num kind="pct" :value="(d.diversification.top5) == null ? null : (d.diversification.top5) * 100" :decimals="1" :sign="false" /></p>
           <ul class="bars">
             <li v-for="p in d.diversification.top" :key="p.ticker">
               <span class="lbl"><b>{{ p.ticker }}</b> <span class="muted">{{ p.name }}</span></span>
@@ -191,23 +192,23 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
             </ul>
           </div>
         </div>
-        <p v-if="unclassified" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Un {{ w(unclassified.weight) }} de la cartera no tiene sector ni región en las taxonomías de Portfolio Performance. Asígnaselos en PP y aparecerán aquí.</p>
+        <p v-if="unclassified" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Un <Num kind="pct" :value="(unclassified.weight) == null ? null : (unclassified.weight) * 100" :decimals="1" :sign="false" /> de la cartera no tiene sector ni región en las taxonomías de Portfolio Performance. Asígnaselos en PP y aparecerán aquí.</p>
       </template>
 
       <!-- Costes -->
       <template v-else>
         <div class="pf-card chart">
-          <h2 class="h3">Invertir te ha costado {{ eur(costTotal) }} en 12 meses, el {{ pct((costTotal / d.returns.value) * 100, { sign: false }) }} de lo que tienes</h2>
+          <h2 class="h3">Invertir te ha costado <Num :value="costTotal" /> en 12 meses, el <Num kind="pct" :value="(costTotal / d.returns.value) * 100" :sign="false" /> de lo que tienes</h2>
           <p class="body-sm muted">Comisiones de compra y venta más retenciones sobre dividendos</p>
           <div class="stack" role="img" :aria-label="`Comisiones ${eur(d.costs.fees12m)}, retenciones ${eur(d.costs.tax12m)}`">
             <span class="s-fee" :style="{ flex: d.costs.fees12m }" /><span class="s-tax" :style="{ flex: d.costs.tax12m }" />
           </div>
-          <p class="body-sm"><span class="key key-a" /> Comisiones {{ eur(d.costs.fees12m) }} &nbsp; <span class="key key-o" /> Retenciones {{ eur(d.costs.tax12m) }}</p>
+          <p class="body-sm"><span class="key key-a" /> Comisiones <Num :value="d.costs.fees12m" /> &nbsp; <span class="key key-o" /> Retenciones <Num :value="d.costs.tax12m" /></p>
         </div>
         <div class="kpis">
-          <div class="pf-card pf-stat"><p class="pf-overline">Comisiones 12 meses</p><p class="pf-stat__value">{{ eur(d.costs.fees12m) }}</p><div class="pf-stat__meta">{{ pct(d.costs.feesOnValue, { sign: false }) }} del patrimonio · {{ eur(d.costs.feesAll, { decimals: 0 }) }} desde el inicio</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Se comen de tus dividendos</p><p class="pf-stat__value">{{ pct(d.costs.feesOnDividends, { sign: false }) }}</p><div class="pf-stat__meta">comisiones frente a {{ eur(d.costs.dividends12m, { decimals: 0 }) }} netos cobrados</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Retenciones 12 meses</p><p class="pf-stat__value">{{ eur(d.costs.tax12m) }}</p><div class="pf-stat__meta">{{ eur(d.costs.taxAll, { decimals: 0 }) }} desde el inicio</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Comisiones 12 meses</p><p class="pf-stat__value"><Num :value="d.costs.fees12m" /></p><div class="pf-stat__meta"><Num kind="pct" :value="d.costs.feesOnValue" :sign="false" /> del patrimonio · <Num :value="d.costs.feesAll" :decimals="0" /> desde el inicio</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Se comen de tus dividendos</p><p class="pf-stat__value"><Num kind="pct" :value="d.costs.feesOnDividends" :sign="false" /></p><div class="pf-stat__meta">comisiones frente a <Num :value="d.costs.dividends12m" :decimals="0" /> netos cobrados</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Retenciones 12 meses</p><p class="pf-stat__value"><Num :value="d.costs.tax12m" /></p><div class="pf-stat__meta"><Num :value="d.costs.taxAll" :decimals="0" /> desde el inicio</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">Operaciones sin comisión</p><p class="pf-stat__value">{{ d.costs.freeTrades }} <span class="of">de {{ d.costs.trades }}</span></p><div class="pf-stat__meta">con planes de inversión; {{ d.costs.paidTrades }} operaciones pagaron 1 €</div></div>
         </div>
         <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> El TER de los ETF no está en tus datos de Portfolio Performance, así que no se incluye.</p>

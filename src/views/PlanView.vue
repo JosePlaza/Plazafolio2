@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { CircleCheck, TriangleAlert, Info, ChartColumn } from 'lucide-vue-next'
@@ -63,8 +64,8 @@ const projTitle = computed(() => {
       <!-- DCA -->
       <template v-if="tab === 'dca'">
       <div class="kpis kpis-2">
-        <div class="pf-card pf-stat"><p class="pf-overline">Este mes</p><p class="pf-stat__value">{{ eur(d.budget.assigned, { decimals: 0 }) }}</p><div class="pf-stat__meta">asignados de {{ eur(d.budget.thisMonth, { decimals: 0 }) }} disponibles · lo normal son {{ eur(d.budget.monthly, { decimals: 0 }) }}</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">Lo que ya pone la cartera</p><p class="pf-stat__value">{{ eur(d.income.monthly) }}</p><div class="pf-stat__meta">al mes en dividendos e intereses, el {{ pct(d.income.share, { sign: false }) }} de los {{ eur(d.budget.monthly, { decimals: 0, hide: false }) }} que sueles aportar</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Este mes</p><p class="pf-stat__value"><Num :value="d.budget.assigned" :decimals="0" /></p><div class="pf-stat__meta">asignados de <Num :value="d.budget.thisMonth" :decimals="0" /> disponibles · lo normal son <Num :value="d.budget.monthly" :decimals="0" /></div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Lo que ya pone la cartera</p><p class="pf-stat__value"><Num :value="d.income.monthly" /></p><div class="pf-stat__meta">al mes en dividendos e intereses, el <Num kind="pct" :value="d.income.share" :sign="false" /> de los <Num :value="d.budget.monthly" :decimals="0" :hide="false" /> que sueles aportar</div></div>
       </div>
 
       <!-- Este mes -->
@@ -100,20 +101,20 @@ const projTitle = computed(() => {
         </div>
 
       </div>
-      <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> En los últimos 12 meses, ingresos menos retiradas de la cuenta de Trade Republic: {{ eur(d.contributed.last12, { decimals: 0 }) }} ({{ eur(d.contributed.monthlyAvg, { decimals: 0 }) }} al mes). La cuenta mezcla inversión y gasto, así que es una aproximación.</p>
+      <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> En los últimos 12 meses, ingresos menos retiradas de la cuenta de Trade Republic: <Num :value="d.contributed.last12" :decimals="0" /> (<Num :value="d.contributed.monthlyAvg" :decimals="0" /> al mes). La cuenta mezcla inversión y gasto, así que es una aproximación.</p>
       </template>
 
       <!-- OBJETIVO -->
       <template v-else>
       <div class="kpis kpis-2">
-        <div class="pf-card pf-stat"><p class="pf-overline">Meta {{ eur(d.goal, { decimals: 0, hide: false }) }}</p><p class="pf-stat__value">{{ by.base?.goalDate ? monthYear(by.base.goalDate) : '—' }}</p><div class="pf-stat__meta">escenario base · entre {{ monthYear(by.optimista?.goalDate) }} y {{ monthYear(by.prudente?.goalDate) }}</div></div>
-        <div class="pf-card pf-stat"><p class="pf-overline">A los 67 ({{ d.retireYear }})</p><p class="pf-stat__value">{{ eur(by.base?.atRetirement, { decimals: 0 }) }}</p><div class="pf-stat__meta">unos {{ eur(by.base?.monthlyIncome, { decimals: 0 }) }} al mes retirando un {{ d.withdrawal }} % al año</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">Meta <Num :value="d.goal" :decimals="0" :hide="false" /></p><p class="pf-stat__value">{{ by.base?.goalDate ? monthYear(by.base.goalDate) : '—' }}</p><div class="pf-stat__meta">escenario base · entre {{ monthYear(by.optimista?.goalDate) }} y {{ monthYear(by.prudente?.goalDate) }}</div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">A los 67 ({{ d.retireYear }})</p><p class="pf-stat__value"><Num :value="by.base?.atRetirement" :decimals="0" /></p><div class="pf-stat__meta">unos <Num :value="by.base?.monthlyIncome" :decimals="0" /> al mes retirando un {{ d.withdrawal }} % al año</div></div>
       </div>
 
       <!-- Proyección -->
       <div class="pf-card block">
         <h2 class="h3">{{ projTitle }}</h2>
-        <p class="body-sm muted"><span class="key-grad" /> Base, {{ by.base?.rate }} % al año &nbsp; <span class="key key-band" /> Entre prudente ({{ by.prudente?.rate }} %) y optimista ({{ by.optimista?.rate }} %) · aportando {{ eur(d.budget.contribution, { decimals: 0, hide: false }) }} al mes (lo disponible este mes) desde los {{ eur(d.total, { decimals: 0 }) }} de hoy</p>
+        <p class="body-sm muted"><span class="key-grad" /> Base, {{ by.base?.rate }} % al año &nbsp; <span class="key key-band" /> Entre prudente ({{ by.prudente?.rate }} %) y optimista ({{ by.optimista?.rate }} %) · aportando <Num :value="d.budget.contribution" :decimals="0" :hide="false" /> al mes (lo disponible este mes) desde los <Num :value="d.total" :decimals="0" /> de hoy</p>
         <ProjectionChart :projection="d.projection" :goal="d.goal" :plan-target="d.planTarget" />
         <div class="scen">
           <div v-for="s in d.projection" :key="s.name" class="sc" :class="{ 'sc-base': s.name === 'base' }">
@@ -126,7 +127,7 @@ const projTitle = computed(() => {
             </dl>
           </div>
         </div>
-        <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Solo aportando, sin rentabilidad, llegarías a {{ eur(d.contributedOnly, { decimals: 0 }) }}. Incluye Bitcoin. Escenarios sin inflación ni impuestos.</p>
+        <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" aria-hidden="true" /> Solo aportando, sin rentabilidad, llegarías a <Num :value="d.contributedOnly" :decimals="0" />. Incluye Bitcoin. Escenarios sin inflación ni impuestos.</p>
       </div>
 
       <div class="pf-card block rules-card">

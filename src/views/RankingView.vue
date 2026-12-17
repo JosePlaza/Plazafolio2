@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -165,9 +166,9 @@ const currentYear = new Date().getFullYear().toString()
           </li>
         </ul>
         <dl class="facts">
-          <div><dt>Yield hoy</dt><dd class="pf-num">{{ pct(selected.result.yield, { sign: false }) }}</dd></div>
-          <div><dt>Yield medio</dt><dd class="pf-num">{{ pct(selected.result.avg, { sign: false }) }}</dd></div>
-          <div><dt>Crecimiento del dividendo</dt><dd class="pf-num">{{ pct(selected.result.cagr) }} al año</dd></div>
+          <div><dt>Yield hoy</dt><dd class="pf-num"><Num kind="pct" :value="selected.result.yield" :sign="false" /></dd></div>
+          <div><dt>Yield medio</dt><dd class="pf-num"><Num kind="pct" :value="selected.result.avg" :sign="false" /></dd></div>
+          <div><dt>Crecimiento del dividendo</dt><dd class="pf-num"><Num kind="pct" :value="selected.result.cagr" /> al año</dd></div>
           <div><dt>Años seguidos subiendo</dt><dd class="pf-num">{{ selected.result.details?.dividendStreak ?? '—' }}</dd></div>
           <div><dt>Payout</dt><dd class="pf-num">{{ selected.result.details?.payoutRatio != null ? selected.result.details.payoutRatio + ' %' : '—' }}</dd></div>
           <div><dt>Deuda / EBITDA</dt><dd class="pf-num">{{ n1(selected.result.details?.debtToEbitda) }}</dd></div>

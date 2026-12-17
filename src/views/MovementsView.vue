@@ -1,4 +1,5 @@
 <script setup>
+import Num from '../components/Num.vue'
 import LogoLoader from '../components/LogoLoader.vue'
 import { ref, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -96,7 +97,7 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
           </div>
           <label class="search"><Search :size="16" :stroke-width="1.75" aria-hidden="true" /><input v-model="q" type="search" placeholder="Buscar activo" aria-label="Buscar activo" @input="limit = 60" /></label>
         </div>
-        <p class="body-sm muted count">{{ filtered.length }} movimientos · saldo {{ eur(filteredTotal, { sign: true }) }} en efectivo</p>
+        <p class="body-sm muted count">{{ filtered.length }} movimientos · saldo <Num :value="filteredTotal" sign /> en efectivo</p>
         <div class="pf-card list-card">
           <template v-for="g in groups" :key="g.month">
             <div class="month"><span class="pf-month">{{ MONTHS_FULL[+g.month.slice(5, 7) - 1] }} <span>{{ g.month.slice(0, 4) }}</span></span></div>
@@ -144,10 +145,10 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
           </div>
         </div>
         <div v-if="taxRow" class="kpis">
-          <div class="pf-card pf-stat"><p class="pf-overline">Ganancias y pérdidas</p><p class="pf-stat__value" :class="taxRow.net >= 0 ? 't-gain' : 't-loss'">{{ eur(taxRow.net, { sign: true }) }}</p><div class="pf-stat__meta">{{ eur(taxRow.gains, { sign: true }) }} · {{ eur(taxRow.losses, { sign: true }) }}<template v-if="taxRow.deferred"> · {{ eur(taxRow.deferred) }} diferidas</template></div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Dividendos brutos</p><p class="pf-stat__value">{{ eur(taxRow.dividendsGross) }}</p><div class="pf-stat__meta">rendimientos del capital mobiliario</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Retenido</p><p class="pf-stat__value">{{ eur(taxRow.withheld) }}</p><div class="pf-stat__meta">{{ taxRow.dividendsGross ? pct((taxRow.withheld / taxRow.dividendsGross) * 100, { sign: false }) : '—' }} de los dividendos, según PP</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Intereses</p><p class="pf-stat__value">{{ eur(taxRow.interest) }}</p><div class="pf-stat__meta">de la cuenta</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Ganancias y pérdidas</p><p class="pf-stat__value" :class="taxRow.net >= 0 ? 't-gain' : 't-loss'"><Num :value="taxRow.net" sign /></p><div class="pf-stat__meta"><Num :value="taxRow.gains" sign /> · <Num :value="taxRow.losses" sign /><template v-if="taxRow.deferred"> · <Num :value="taxRow.deferred" /> diferidas</template></div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Dividendos brutos</p><p class="pf-stat__value"><Num :value="taxRow.dividendsGross" /></p><div class="pf-stat__meta">rendimientos del capital mobiliario</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Retenido</p><p class="pf-stat__value"><Num :value="taxRow.withheld" /></p><div class="pf-stat__meta">{{ taxRow.dividendsGross ? pct((taxRow.withheld / taxRow.dividendsGross) * 100, { sign: false }) : '—' }} de los dividendos, según PP</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Intereses</p><p class="pf-stat__value"><Num :value="taxRow.interest" /></p><div class="pf-stat__meta">de la cuenta</div></div>
         </div>
         <div class="pf-card list-card">
           <div class="pad"><h2 class="h3">{{ salesTitle }}</h2><p class="body-sm muted">Coste calculado por FIFO (primero en entrar, primero en salir), el método de Hacienda, con comisiones incluidas</p></div>
