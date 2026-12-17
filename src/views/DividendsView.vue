@@ -42,8 +42,14 @@ const yoyTitle = computed(() => {
 
 // Quién te paga: los 8 primeros y el resto en «Otros»
 const PALETTE = ['chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'accent', 'chart-2', 'chart-3']
+// Quién te paga: con o sin los activos que ya no tienes
+const hideSold = ref((() => { try { return localStorage.getItem('pf-div-hide-sold') === '1' } catch { return false } })())
+const toggleSold = () => { hideSold.value = !hideSold.value; try { localStorage.setItem('pf-div-hide-sold', hideSold.value ? '1' : '0') } catch {} }
+const soldCount = computed(() => (d.value?.payers ?? []).filter((p) => !p.held).length)
+const payersShown = computed(() => (d.value?.payers ?? []).filter((p) => !hideSold.value || p.held))
+const payersTotal = computed(() => ({ gross: sum(payersShown.value.map((p) => p.totalGross)), tax: sum(payersShown.value.map((p) => p.totalTax)), net: sum(payersShown.value.map((p) => p.totalNet)) }))
 const alloc = computed(() => {
-  const ps = d.value?.payers ?? []
+  const ps = (d.value?.payers ?? []).filter((p) => p.share > 0).sort((a, b) => b.share - a.share)
   const top = ps.slice(0, 8).map((p, i) => ({ name: p.ticker, share: p.share, net: p.net, color: css(PALETTE[i]) }))
   const rest = ps.slice(8)
   if (rest.length) top.push({ name: `Otros (${rest.length})`, share: sum(rest.map((p) => p.share)), net: sum(rest.map((p) => p.net)), color: css('chart-6') })
@@ -102,8 +108,8 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
             <div class="pf-stat__meta">neto · <Num :value="d.gross12m" :decimals="0" /> bruto<template v-if="d.growth != null"> · <span :class="d.growth >= 0 ? 't-gain' : 't-loss'"><Num kind="pct" :value="d.growth" /></span></template></div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">Previsión 12 meses</p><p class="pf-stat__value"><Num :value="d.forward12m" /></p>
             <div class="pf-stat__meta">unos <Num :value="d.monthlyAvg" /> al mes · {{ d.payersCount }} pagadores</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value"><Num kind="pct" :value="d.yieldOnValue" :sign="false" /></p>
-            <div class="pf-stat__meta">neta sobre el valor actual · <Num kind="pct" :value="d.yieldOnCost" :sign="false" /> sobre lo invertido</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Rentabilidad por dividendo</p><p class="pf-stat__value"><Num kind="pct" :value="d.yields?.payers.yield" :sign="false" /></p>
+            <div class="pf-stat__meta">de lo que reparte · YoC <Num kind="pct" :value="d.yields?.payers.yoc" :sign="false" /><br>toda la cartera <Num kind="pct" :value="d.yields?.all.yield" :sign="false" /> · YoC <Num kind="pct" :value="d.yields?.all.yoc" :sign="false" /> · bruta prevista</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">Retenido 12 meses</p><p class="pf-stat__value"><Num :value="d.tax12m" /></p>
             <div class="pf-stat__meta"><Num kind="pct" :value="d.taxRate" :sign="false" /> del bruto · intereses <Num :value="d.interest12m" :decimals="0" /></div></div>
         </div>
@@ -125,7 +131,7 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">{{ d.payers[0] ? `${d.payers[0].ticker} pone el ${(d.payers[0].share * 100).toFixed(0)} % de tus dividendos` : 'Quién te paga' }}</h2>
+          <h2 class="h3">{{ alloc[0] ? `${alloc[0].name} pone el ${(alloc[0].share * 100).toFixed(0)} % de tus dividendos` : 'Quién te paga' }}</h2>
           <p class="body-sm muted">Quién te paga · reparto de lo cobrado en los últimos 12 meses</p>
           <div class="pf-alloc__bar" role="img" aria-label="Reparto de dividendos por activo">
             <span v-for="a in alloc" :key="a.name" :style="{ flex: a.share, background: a.color }" :title="`${a.name} ${(a.share * 100).toFixed(1)} %`" />
@@ -133,19 +139,26 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
           <ul class="pf-legend">
             <li v-for="a in alloc" :key="a.name"><i :style="{ background: a.color }" /><span class="lg-name">{{ a.name }}</span><b>{{ (a.share * 100).toFixed(1).replace('.', ',') }} %</b><em>{{ eur(a.net, { decimals: 0 }) }}</em></li>
           </ul>
+          <div class="tbl-tools">
+            <span class="body-sm muted">{{ payersShown.length }} {{ payersShown.length === 1 ? 'activo' : 'activos' }}<template v-if="soldCount"> · {{ soldCount }} {{ soldCount === 1 ? 'vendido' : 'vendidos' }}</template></span>
+            <label v-if="soldCount" class="switch body-sm"><input type="checkbox" role="switch" :checked="hideSold" @change="toggleSold" /><span class="track" aria-hidden="true" />Ocultar los que ya no tengo</label>
+          </div>
           <div class="table-wrap">
-            <table class="pf-table">
-              <thead><tr><th>Activo</th><th class="is-num">Cobrado 12 m</th><th class="is-num col-x">Previsión 12 m</th><th class="is-num col-m">Yield</th><th class="is-num col-m">YoC</th></tr></thead>
-              <tbody><tr v-for="p in d.payers" :key="p.id">
-                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }} · {{ p.count }} {{ p.count === 1 ? 'cobro' : 'cobros' }}{{ p.value == null ? ' · vendida' : '' }}</span><span class="m-only m-meta pf-num"><span class="nw">Yield {{ p.yield != null ? pct(p.yield, { sign: false }) : '—' }}</span> · <span class="nw">YoC {{ p.yoc != null ? pct(p.yoc, { sign: false }) : '—' }}</span></span></div></div></td>
-                <td class="is-num">{{ eur(p.net) }}<div class="body-sm muted pf-num">{{ (p.share * 100).toFixed(1).replace('.', ',') }} %</div></td>
-                <td class="is-num col-x">{{ p.forward ? eur(p.forward) : '—' }}</td>
+            <table class="pf-table payers">
+              <thead><tr><th>Activo</th><th class="is-num col-m">Bruto</th><th class="is-num col-m">Retenido</th><th class="is-num">Neto</th><th class="is-num col-m">Yield</th><th class="is-num col-m">YoC</th></tr></thead>
+              <tbody><tr v-for="p in payersShown" :key="p.id" :class="{ sold: !p.held }">
+                <td><div class="pf-asset"><AssetAvatar :logo="p.logo" :ticker="p.ticker" :size="28" /><div class="who"><span class="name">{{ p.name }}</span><span class="pf-asset__ticker">{{ p.ticker }} · {{ p.payments }} {{ p.payments === 1 ? 'cobro' : 'cobros' }}<template v-if="!p.held"> · vendida</template></span><span v-if="p.held" class="m-only m-meta pf-num"><span class="nw">Yield {{ p.yield != null ? pct(p.yield, { sign: false }) : '—' }}</span> · <span class="nw">YoC {{ p.yoc != null ? pct(p.yoc, { sign: false }) : '—' }}</span></span></div></div></td>
+                <td class="is-num col-m">{{ eur(p.totalGross) }}</td>
+                <td class="is-num col-m muted">{{ eur(p.totalTax) }}</td>
+                <td class="is-num">{{ eur(p.totalNet) }}<div class="m-only m-meta pf-num">bruto {{ eur(p.totalGross) }}</div><div class="m-only m-meta pf-num">ret. {{ eur(p.totalTax) }}</div></td>
                 <td class="is-num col-m">{{ p.yield != null ? pct(p.yield, { sign: false }) : '—' }}</td>
                 <td class="is-num col-m">{{ p.yoc != null ? pct(p.yoc, { sign: false }) : '—' }}</td>
               </tr></tbody>
+              <tfoot><tr><td>Total</td><td class="is-num col-m"><Num :value="payersTotal.gross" /></td><td class="is-num col-m muted"><Num :value="payersTotal.tax" /></td><td class="is-num"><Num :value="payersTotal.net" /></td><td class="col-m" /><td class="col-m" /></tr></tfoot>
             </table>
           </div>
-          <p class="body-sm muted">Yield y YoC con la previsión neta de los próximos 12 meses, sobre el valor actual y sobre lo que te costó.</p>
+          <p class="body-sm muted">Bruto, retenido y neto: todo lo cobrado de cada activo desde el principio. Yield y YoC: el dividendo bruto previsto para los próximos 12 meses, sobre el valor actual y sobre lo que te costó; son los mismos que en Cartera y Simulaciones.</p>
+
         </div>
       </template>
 
@@ -263,4 +276,7 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
 @media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 1200px) { .cal { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 599px) { .col-m { display: none; } .m-inline { display: inline; } .hist { width: 100%; } .hist td { vertical-align: top; } .hist td:nth-child(2) { width: 100%; } .hist .pf-asset > :first-child { display: none; } .hist th, .hist td { padding-left: var(--space-3); padding-right: var(--space-3); } .hist .is-num { white-space: nowrap; } .hist .pf-asset { align-items: flex-start; } .hist .who .name { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; } .table-wrap table { width: 100%; } .table-wrap th { white-space: normal; } .table-wrap td:first-child { width: 100%; } .m-only { display: block; } .table-wrap .is-num { white-space: nowrap; vertical-align: top; } .table-wrap td { vertical-align: top; } .table-wrap .pf-asset { align-items: flex-start; } .table-wrap .who .name { white-space: normal; max-width: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; } .pf-legend { grid-template-columns: 1fr; gap: 0; } .pf-legend li { padding: 7px 0; border-top: 1px solid var(--line); } .table-wrap th, .table-wrap td { padding-left: var(--space-3); padding-right: var(--space-3); } .table-wrap .name { max-width: 13ch; } .col-x { display: none; } .kpis .pf-stat { padding: var(--space-4); } .name { max-width: 18ch; } .table-wrap { margin: var(--space-3) calc(var(--space-4) * -1) 0; max-width: calc(100% + var(--space-4) * 2); } }
+.tbl-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
+.payers tr.sold td { color: var(--ink-muted); }
+.payers tfoot td { font-weight: 600; border-top: 1px solid var(--line-strong); border-bottom: 0; }
 </style>

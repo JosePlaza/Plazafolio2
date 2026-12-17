@@ -34,7 +34,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
 .pf-stat { display: flex; flex-direction: column; gap: var(--space-2); min-width: 220px; }
 .pf-stat__value { font-family: var(--font-mono); font-size: 26px; line-height: 32px; font-weight: 500; letter-spacing: -.02em; margin: 0; font-variant-numeric: tabular-nums; }
 .pf-stat__value--hero { font-size: 48px; line-height: 56px; letter-spacing: -.03em; }
-.pf-stat__meta { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+.pf-stat__meta { display: block; font-size: 13px; line-height: 18px; color: var(--ink-subtle); }
+.pf-stat__meta > .pf-delta, .pf-stat__meta > svg { vertical-align: middle; margin-right: var(--space-1); }
 .pf-stat__cents { color: var(--ink-muted); }
 
 /* Segmented */

@@ -111,15 +111,21 @@ const fChart = computed(() => {
 })
 
 // ── Interés compuesto ──
-const ic = store('pf-sim-ic', { capital: null, monthly: null, years: 20, yieldPct: 4, taxPct: 19, growthPct: 3, raisePct: 0, inflationPct: 2, reinvest: true })
-const ob = store('pf-sim-objetivo', { target: 1000, yieldPct: 4, taxPct: 19, growthPct: 3, capital: null, monthly: null, years: 20 })
+const ic = store('pf-sim-ic2', { capital: null, monthly: null, years: 20, yieldPct: null, taxPct: null, growthPct: 3, raisePct: 0, inflationPct: 2, reinvest: true })
+const ob = store('pf-sim-objetivo2', { target: 1000, yieldPct: null, taxPct: null, growthPct: 3, capital: null, monthly: null, years: 20 })
 watch(d, (x) => {
   if (!x?.defaults) return
   if (ic.value.capital == null) ic.value.capital = x.defaults.capital
   if (ic.value.monthly == null) ic.value.monthly = x.defaults.monthly
   if (ob.value.capital == null) ob.value.capital = x.defaults.capital
   if (ob.value.monthly == null) ob.value.monthly = x.defaults.monthly
+  // Yield bruto previsto de toda la cartera (el mismo que en Cartera y Dividendos) y la retención real de tus cobros
+  for (const f of [ic.value, ob.value]) {
+    if (f.yieldPct == null) f.yieldPct = x.yields?.all?.yield ?? 4
+    if (f.taxPct == null) f.taxPct = Math.round(x.defaults.tax ?? 19)
+  }
 }, { immediate: true })
+const YSRC = computed(() => (d.value?.yields ? [['all', 'Toda la cartera', d.value.yields.all.yield], ['payers', 'La parte que reparte', d.value.yields.payers.yield]] : []))
 const num = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? v : Number(v) || 0]))
 const icRows = computed(() => compound({ ...num(ic.value), years: Math.min(60, Math.max(1, Number(ic.value.years) || 1)) }))
 const icEnd = computed(() => icRows.value.at(-1))
@@ -310,11 +316,18 @@ const obChart = computed(() => {
       <!-- ═══ INTERÉS COMPUESTO ═══ -->
       <template v-else-if="tab === 'interes'">
         <div class="pf-card form">
+          <div class="ysrc">
+            <span class="body-sm muted">Rentabilidad por dividendo de</span>
+            <div class="pf-seg" role="group" aria-label="Rentabilidad por dividendo de">
+              <button v-for="y in YSRC" :key="y[0]" type="button" :aria-pressed="Math.abs(ic.yieldPct - y[2]) < 0.005" @click="ic.yieldPct = y[2]">{{ y[1] }} · <Num kind="pct" :value="y[2]" :sign="false" /></button>
+            </div>
+            <span class="body-sm muted">bruta y prevista, como en Cartera y Dividendos; la retención se aplica aquí abajo</span>
+          </div>
           <div class="fields f3">
             <label><span class="lbl">Capital inicial (€)</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
             <label><span class="lbl">Aportación mensual (€)</span><span class="unit-in"><input v-model.number="ic.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /></span></label>
             <label><span class="lbl">Años</span><span class="unit-in"><input v-model.number="ic.years" class="pf-input" type="number" min="1" max="60" step="1" inputmode="numeric" /></span></label>
-            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span><span class="hint">tu cartera: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Revalorización anual (%)</span><span class="unit-in"><input v-model.number="ic.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Retención de dividendos (%)</span><span class="unit-in"><input v-model.number="ic.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Subida anual de la aportación (%)</span><span class="unit-in"><input v-model.number="ic.raisePct" class="pf-input" type="number" step="0.5" inputmode="decimal" /></span></label>
@@ -348,9 +361,16 @@ const obChart = computed(() => {
       <!-- ═══ OBJETIVO DE RENTA ═══ -->
       <template v-else-if="tab === 'objetivo'">
         <div class="pf-card form">
+          <div class="ysrc">
+            <span class="body-sm muted">Rentabilidad por dividendo de</span>
+            <div class="pf-seg" role="group" aria-label="Rentabilidad por dividendo de">
+              <button v-for="y in YSRC" :key="y[0]" type="button" :aria-pressed="Math.abs(ob.yieldPct - y[2]) < 0.005" @click="ob.yieldPct = y[2]">{{ y[1] }} · <Num kind="pct" :value="y[2]" :sign="false" /></button>
+            </div>
+            <span class="body-sm muted">bruta y prevista, como en Cartera y Dividendos; la retención se aplica aquí abajo</span>
+          </div>
           <div class="fields f3">
             <label class="f-wide"><span class="lbl">Quiero cobrar al mes, neto (€)</span><span class="unit-in big-in"><input v-model.number="ob.target" class="pf-input" type="number" min="0" step="50" inputmode="decimal" /></span></label>
-            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ob.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span><span class="hint">tu cartera: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
+            <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ob.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Retención de dividendos (%)</span><span class="unit-in"><input v-model.number="ob.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Revalorización anual (%)</span><span class="unit-in"><input v-model.number="ob.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Capital de hoy (€)</span><span class="unit-in"><input v-model.number="ob.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
@@ -392,6 +412,9 @@ const obChart = computed(() => {
 .grow select { width: 100%; }
 label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
+.ysrc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-bottom: var(--space-4); margin-bottom: var(--space-1); border-bottom: 1px solid var(--line); }
+.ysrc .pf-seg { max-width: 100%; overflow-x: auto; }
+.ysrc .pf-seg button { white-space: nowrap; }
 .hint { font-size: 12px; color: var(--ink-subtle); white-space: nowrap; }
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; }
 .row1 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }

@@ -112,8 +112,8 @@ onUnmounted(() => document.removeEventListener('click', close))
           <div><dt>Precio actual</dt><dd class="pf-num"><Num :value="d.price" :hide="false" /></dd></div>
           <div><dt>Coste</dt><dd class="pf-num"><Num :value="d.cost" /></dd></div>
           <div><dt>Dividendos cobrados</dt><dd class="pf-num"><Num :value="d.totals.dividends" /></dd></div>
-          <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="d.income12m" /></dd></div>
-          <div><dt>Yield on cost</dt><dd class="pf-num">{{ d.yieldOnCost ? pct(d.yieldOnCost, { sign: false }) : '—' }}</dd></div>
+          <div><dt>Dividendo anual (bruto)</dt><dd class="pf-num"><Num :value="d.fwdGross || null" /></dd></div>
+          <div><dt>Yield · YoC</dt><dd class="pf-num">{{ d.fwdGross ? `${pct(d.yieldFwd, { sign: false })} · ${pct(d.yocFwd, { sign: false })}` : '—' }}</dd></div>
           <div><dt>Comisiones</dt><dd class="pf-num"><Num :value="d.totals.fees" /></dd></div>
           <div><dt>Sector</dt><dd>{{ d.sector }}</dd></div>
           <div><dt>Región</dt><dd>{{ d.region }}</dd></div>

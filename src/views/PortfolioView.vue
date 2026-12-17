@@ -25,10 +25,10 @@ const keyOf = (p) => (by.value === 'group' ? groupName(p.groupId) : p[by.value])
 
 const agg = (name, items) => {
   const sum = (f) => items.reduce((a, p) => a + (p[f] ?? 0), 0)
-  const value = sum('value'), cost = sum('cost'), income = sum('income12m'), unreal = sum('unrealized')
+  const value = sum('value'), cost = sum('cost'), income = sum('fwdGross'), unreal = sum('unrealized')
   const g = by.value === 'group' ? d.value.groups.find((x) => x.name === name) : null
   return { name, items, value, weight: value / d.value.total, target: g?.target_weight ?? null, unrealized: unreal, unrealizedPct: cost ? (unreal / cost) * 100 : null,
-    income, yoc: cost ? (income / cost) * 100 : null, count: items.length, change: value ? items.reduce((a, p) => a + (p.change ?? 0) * p.value, 0) / value : null }
+    income, yld: value ? (income / value) * 100 : null, yoc: cost ? (income / cost) * 100 : null, count: items.length, change: value ? items.reduce((a, p) => a + (p.change ?? 0) * p.value, 0) / value : null }
 }
 // Secciones de la tabla (con «Sin grupo», una sola sin cabecera)
 const sections = computed(() => {
@@ -52,7 +52,8 @@ const detail = computed(() => slices.value.find((s) => s.name === picked.value) 
 const lastPicked = ref(null)
 watch(detail, (v) => { if (v) lastPicked.value = v.name })
 const shown = computed(() => detail.value ?? slices.value.find((s) => s.name === lastPicked.value) ?? slices.value[0] ?? null)
-const total = computed(() => (d.value ? agg('Cartera', d.value.positions) : null))
+// Toda la cartera: yield y YoC del cálculo común (sobre el patrimonio, con efectivo), los mismos que Dividendos y Simulaciones
+const total = computed(() => (d.value ? { ...agg('Cartera', d.value.positions), ...(d.value.yields ? { yld: d.value.yields.all.yield, yoc: d.value.yields.all.yoc } : {}) } : null))
 
 const w = (x) => (x == null ? '—' : `${(x * 100).toFixed(1).replace('.', ',')} %`)
 const fdate = (s) => (s ? new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
@@ -93,8 +94,8 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <div><dt>Posiciones</dt><dd class="pf-num big">{{ d.positions.length }}</dd></div>
               <div><dt>Plusvalía latente</dt><dd class="pf-num" :class="`t-${tone(total.unrealized)}`"><span class="nw"><Num :value="total.unrealized" sign /></span> <span class="nw sub"><Num kind="pct" :value="total.unrealizedPct" /></span></dd></div>
               <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(total.change)}`"><Num kind="pct" :value="total.change" /></dd></div>
-              <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="total.income" /></dd></div>
-              <div><dt>Yield on cost</dt><dd class="pf-num"><Num kind="pct" :value="total.yoc" :sign="false" /></dd></div>
+              <div><dt>Dividendo anual (bruto)</dt><dd class="pf-num"><Num :value="total.income" /></dd></div>
+              <div><dt>Yield · YoC</dt><dd class="pf-num"><Num kind="pct" :value="total.yld" :sign="false" /> <span class="nw sub">YoC <Num kind="pct" :value="total.yoc" :sign="false" /></span></dd></div>
             </dl>
             <ul class="legend">
               <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num"><Num kind="pct" :value="s.weight * 100" :decimals="1" :sign="false" /></b></button></li>
@@ -111,8 +112,8 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <div><dt>Peso</dt><dd class="pf-num big"><Num kind="pct" :value="(shown.weight) == null ? null : (shown.weight) * 100" :decimals="1" :sign="false" /><span v-if="shown.target != null" class="muted small"> / objetivo <Num kind="pct" :value="(shown.target) == null ? null : (shown.target) * 100" :decimals="1" :sign="false" /></span></dd></div>
               <div><dt>Plusvalía</dt><dd class="pf-num" :class="`t-${tone(shown.unrealized)}`"><span class="nw"><Num :value="shown.unrealized" sign /></span> <span class="nw sub"><Num kind="pct" :value="shown.unrealizedPct" /></span></dd></div>
               <div><dt>Hoy</dt><dd class="pf-num" :class="`t-${tone(shown.change)}`"><Num kind="pct" :value="shown.change" /></dd></div>
-              <div><dt>Renta 12 meses</dt><dd class="pf-num"><Num :value="shown.income" /></dd></div>
-              <div><dt>Yield on cost</dt><dd class="pf-num"><Num kind="pct" :value="shown.yoc" :sign="false" /></dd></div>
+              <div><dt>Dividendo anual (bruto)</dt><dd class="pf-num"><Num :value="shown.income" /></dd></div>
+              <div><dt>Yield · YoC</dt><dd class="pf-num"><Num kind="pct" :value="shown.yld" :sign="false" /> <span class="nw sub">YoC <Num kind="pct" :value="shown.yoc" :sign="false" /></span></dd></div>
             </dl>
             <p class="pf-overline chips-title">{{ shown.items.length }} {{ shown.items.length === 1 ? 'activo' : 'activos' }}</p>
             <ul class="chips">
@@ -128,7 +129,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
       <!-- Posiciones -->
       <div class="pf-card list-card">
         <table class="pf-table">
-          <thead><tr><th>Activo</th><th class="is-num">Posición</th><th class="col-spark">6 meses</th><th class="is-num">Hoy</th><th class="is-num">Plusvalía</th><th class="is-num col-inc">Renta 12 m</th></tr></thead>
+          <thead><tr><th>Activo</th><th class="is-num">Posición</th><th class="col-spark">6 meses</th><th class="is-num">Hoy</th><th class="is-num">Plusvalía</th><th class="is-num col-inc">Div. anual</th></tr></thead>
           <tbody v-for="s in sections" :key="s.name">
             <tr v-if="by !== 'none'" class="sec-row"><td colspan="6"><span class="pf-overline">{{ s.name }}</span> <span class="body-sm muted pf-num"><Num kind="pct" :value="s.weight * 100" :decimals="1" :sign="false" /> · <Num :value="s.value" :decimals="0" /></span></td></tr>
             <tr v-for="p in s.items" :key="p.id" class="pos-row" tabindex="0" @click="open(p)" @keydown.enter="open(p)">
@@ -149,7 +150,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <td class="col-spark"><Sparkline :values="p.spark" /></td>
               <td class="is-num"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(p.change)}`">{{ p.change == null ? 's/d' : pct(p.change) }}</span></td>
               <td class="is-num"><span class="pf-delta pf-delta--bare" :class="`pf-delta--${tone(p.unrealized)}`">{{ eur(p.unrealized, { sign: true }) }}</span><div class="body-sm muted pf-num">{{ pct(p.unrealizedPct) }}</div></td>
-              <td class="is-num col-inc">{{ eur(p.income12m) }}<div class="body-sm muted pf-num">{{ p.yieldOnCost ? 'YoC ' + pct(p.yieldOnCost, { sign: false }) : '' }}</div></td>
+              <td class="is-num col-inc">{{ p.fwdGross ? eur(p.fwdGross) : '—' }}<div class="body-sm muted pf-num">{{ p.fwdGross ? `${pct(p.yieldFwd, { sign: false })} · YoC ${pct(p.yocFwd, { sign: false })}` : '' }}</div></td>
             </tr>
           </tbody>
         </table>
