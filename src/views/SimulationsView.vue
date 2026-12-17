@@ -50,6 +50,8 @@ const pRows = computed(() => (pIn.value ? ponderarTable(pIn.value, { step: Math.
 const pBest = computed(() => pRows.value.find((r) => r.best) ?? null)
 const pNew = computed(() => (pIn.value ? newAvg(pIn.value, Number(pf.value.amount) || 0) : null))
 const pUp = computed(() => pIn.value && pIn.value.price > pIn.value.avg)
+// Con comisión fija, hasta esta aportación el precio efectivo por título queda por encima de tu medio y lo sube
+const pMinAmount = computed(() => (pIn.value && !pUp.value && pIn.value.fee > 0 && pIn.value.avg > pIn.value.price ? (pIn.value.fee * pIn.value.avg) / (pIn.value.avg - pIn.value.price) : null))
 const pTitle = computed(() => {
   if (!pIn.value) return ''
   const a = Number(pf.value.amount) || 0
@@ -224,12 +226,13 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3"><template v-if="pf.amount">Con <Num :value="pf.amount" :decimals="0" :hide="false" /> tu precio medio {{ pUp ? 'sube' : 'baja' }} de <Num :value="pIn.avg" :hide="false" /> a <Num :value="pNew" :hide="false" /></template><template v-else>Elige cuánto aportarías</template></h2>
+          <h2 class="h3"><template v-if="pf.amount">Con <Num :value="pf.amount" :decimals="0" :hide="false" /> tu precio medio {{ pNew > pIn.avg + 1e-9 ? 'sube' : pNew < pIn.avg - 1e-9 ? 'baja' : 'no cambia' }} de <Num :value="pIn.avg" :hide="false" /> a <Num :value="pNew" :hide="false" /></template><template v-else>Elige cuánto aportarías</template></h2>
           <div class="kpis">
             <div class="kpi"><p class="pf-overline">Nuevo precio medio</p><p class="pf-num v"><Num :value="pNew" :hide="false" /></p><p class="body-sm" :class="pNew <= pIn.avg ? 't-gain' : 't-loss'"><Num kind="pct" :value="pctOf(pNew, pIn.avg)" /> · <Num :value="pNew - pIn.avg" :hide="false" /></p></div>
             <div class="kpi"><p class="pf-overline">Títulos que compras</p><p class="pf-num v"><Num kind="num" :value="Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p><p class="body-sm muted">tendrías <Num kind="num" :value="pIn.shares + Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p></div>
             <div class="kpi"><p class="pf-overline">Cotización frente a tu medio</p><p class="pf-num v"><Num kind="pct" :value="pctOf(pIn.price, pNew)" /></p><p class="body-sm muted">ahora <Num kind="pct" :value="pctOf(pIn.price, pIn.avg)" /></p></div>
           </div>
+          <p v-if="pMinAmount && pMinAmount > (pf.max || 1000) * 0.02" class="body-sm" :class="pf.amount < pMinAmount ? 'warn' : 'muted note'"><TriangleAlert :size="14" :stroke-width="2" /> Con <Num :value="pIn.fee" :hide="false" /> de comisión, por debajo de <b><Num :value="pMinAmount" :decimals="0" :hide="false" /></b> tu precio medio sube en vez de bajar: la comisión encarece cada título por encima de tu medio. Cotiza solo un <Num kind="pct" :value="-pctOf(pIn.price, pIn.avg)" :sign="false" /> por debajo, y el margen es pequeño.</p>
           <p v-if="pUp" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Cotiza por encima de tu precio medio: comprar ahora lo sube en vez de bajarlo.</p>
           <Chart v-if="pChart" :options="pChart" />
           <p v-if="pBest && !pUp" class="body-sm muted note"><Star :size="14" :stroke-width="1.75" class="t-gain" /> Punto óptimo en <b class="pf-num"><Num :value="pBest.amount" :decimals="0" :hide="false" /></b>: hasta ahí cada euro rebaja el precio medio más de lo que cuesta; a partir de ahí, cada euro rebaja menos. Es la columna MÁXIMO de tu Excel.</p>
