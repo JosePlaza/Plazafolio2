@@ -218,7 +218,7 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">{{ pTitle }}</h2>
+          <h2 class="h3"><template v-if="pf.amount">Con <Num :value="pf.amount" :decimals="0" :hide="false" /> tu precio medio {{ pUp ? 'sube' : 'baja' }} de <Num :value="pIn.avg" :hide="false" /> a <Num :value="pNew" :hide="false" /></template><template v-else>Elige cuánto aportarías</template></h2>
           <div class="kpis">
             <div class="kpi"><p class="pf-overline">Nuevo precio medio</p><p class="pf-num v"><Num :value="pNew" :hide="false" /></p><p class="body-sm" :class="pNew <= pIn.avg ? 't-gain' : 't-loss'"><Num kind="pct" :value="pctOf(pNew, pIn.avg)" /> · <Num :value="pNew - pIn.avg" :hide="false" /></p></div>
             <div class="kpi"><p class="pf-overline">Títulos que compras</p><p class="pf-num v"><Num kind="num" :value="Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p><p class="body-sm muted">tendrías <Num kind="num" :value="pIn.shares + Math.max(0, (pf.amount - pf.fee) / pIn.price)" :max-decimals="4" /></p></div>
@@ -237,11 +237,11 @@ const obChart = computed(() => {
             <thead><tr><th class="is-num">Aportación</th><th class="is-num col-x">Títulos</th><th class="is-num">Precio medio</th><th class="is-num">Rebaja</th><th class="is-num col-x">Por cada 100 €</th></tr></thead>
             <tbody>
               <tr v-for="r in pRows" :key="r.amount" :class="{ best: r.best, sel: r.amount === pf.amount }" @click="pf.amount = r.amount">
-                <td class="is-num"><Star v-if="r.best" :size="13" :stroke-width="2" class="t-gain star" aria-label="óptimo" />{{ eur(r.amount, { decimals: 0, hide: false }) }}</td>
-                <td class="is-num col-x">{{ sh(r.shares) }}</td>
-                <td class="is-num">{{ money(r.avg) }}</td>
-                <td class="is-num" :class="r.cut >= 0 ? 't-gain' : 't-loss'">{{ money(-r.cut) }}</td>
-                <td class="is-num col-x muted">{{ money(-r.cut / r.amount * 100, 3) }}</td>
+                <td class="is-num"><Star v-if="r.best" :size="13" :stroke-width="2" class="t-gain star" aria-label="óptimo" /><Num :value="r.amount" :decimals="0" :hide="false" /></td>
+                <td class="is-num col-x"><Num kind="num" :value="r.shares" :max-decimals="4" /></td>
+                <td class="is-num"><Num :value="r.avg" :hide="false" /></td>
+                <td class="is-num" :class="r.cut >= 0 ? 't-gain' : 't-loss'"><Num :value="-r.cut" :hide="false" /></td>
+                <td class="is-num col-x muted"><Num :value="-r.cut / r.amount * 100" :decimals="3" :hide="false" /></td>
               </tr>
             </tbody>
           </table>
@@ -277,12 +277,12 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">{{ fTitle }}</h2>
+          <h2 class="h3"><template v-if="fRes.sold">Vendiendo <Num kind="num" :value="fRes.sold" :max-decimals="4" /> títulos {{ fRes.gain >= 0 ? 'ganarías' : 'perderías' }} <Num :value="Math.abs(fRes.gain)" :hide="false" /></template><template v-else>Elige cuántos títulos venderías</template></h2>
           <div class="kpis kpis-4">
             <div class="kpi"><p class="pf-overline">Valor de adquisición</p><p class="pf-num v"><Num :value="fRes.cost" :hide="false" /></p><p class="body-sm muted"><Num :value="fRes.unitCost" :hide="false" /> por título (FIFO)</p></div>
             <div class="kpi"><p class="pf-overline">Valor de transmisión</p><p class="pf-num v"><Num :value="fRes.proceeds" :hide="false" /></p><p class="body-sm muted">menos la comisión de venta</p></div>
             <div class="kpi"><p class="pf-overline">{{ fRes.gain >= 0 ? 'Ganancia' : 'Pérdida' }}</p><p class="pf-num v" :class="fRes.gain >= 0 ? 't-gain' : 't-loss'"><Num :value="fRes.gain" sign :hide="false" /></p><p class="body-sm muted">{{ fTax >= 0 ? 'IRPF estimado' : 'Ahorro en IRPF' }} <Num :value="Math.abs(fTax)" :hide="false" /></p></div>
-            <div class="kpi hl"><p class="pf-overline">Precio medio de lo que te queda</p><p class="pf-num v t-yellow">{{ fRes.restShares > 1e-4 ? money(fRes.avgAfter) : '—' }}</p><p class="body-sm muted">{{ fRes.restShares > 1e-4 ? `${sh(fRes.restShares)} títulos · antes ${money(fRes.avgBefore)}` : 'Lo vendes todo' }}</p></div>
+            <div class="kpi hl"><p class="pf-overline">Precio medio de lo que te queda</p><p class="pf-num v t-yellow"><Num :value="fRes.restShares > 1e-4 ? fRes.avgAfter : null" :hide="false" /></p><p class="body-sm muted"><template v-if="fRes.restShares > 1e-4"><Num kind="num" :value="fRes.restShares" :max-decimals="4" /> títulos · antes <Num :value="fRes.avgBefore" :hide="false" /></template><template v-else>Lo vendes todo</template></p></div>
           </div>
           <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Con tu precio medio de la cartera (<Num :value="fPos.avgCost" :hide="false" />) saldría <Num :value="fAvgGain" sign :hide="false" />, pero Hacienda usa FIFO: se venden primero los títulos más antiguos. El IRPF tiene en cuenta los <Num :value="d.yearGains" sign :hide="false" /> de ventas que ya llevas en {{ d.year }}.</p>
           <p v-if="fRes.gain < 0 && fRecent" class="body-sm warn"><TriangleAlert :size="14" :stroke-width="2" /> Compraste el {{ fdate(fPos.lastBuy) }}: con menos de dos meses entre la compra y la venta, esa pérdida no se podría compensar este año (regla de los dos meses). Tampoco si vuelves a comprar en los dos meses siguientes.</p>
@@ -297,10 +297,10 @@ const obChart = computed(() => {
               <DateTile :date="l.date" />
               <span class="lot-who">
                 <span class="lot-main"><b class="pf-num">{{ sh(l.shares) }}</b> títulos a <b class="pf-num">{{ money(l.unit) }}</b></span>
-                <span class="body-sm muted">{{ fdate(l.date) }}<template v-if="l.take > 0"> · vendes <b>{{ sh(l.take) }}</b><template v-if="l.rest > 1e-4">, te quedan {{ sh(l.rest) }}</template></template><template v-else> · se queda</template></span>
+                <span class="body-sm muted">{{ fdate(l.date) }}<template v-if="l.take > 0"> · vendes <b><Num kind="num" :value="l.take" :max-decimals="4" /></b><template v-if="l.rest > 1e-4">, te quedan <Num kind="num" :value="l.rest" :max-decimals="4" /></template></template><template v-else> · se queda</template></span>
                 <span class="lot-bar"><span :style="{ width: `${(l.take / l.shares) * 100}%` }" /></span>
               </span>
-              <span class="pf-num lot-g" :class="l.take <= 0 ? 'muted' : l.gain >= 0 ? 't-gain' : 't-loss'">{{ l.take > 0 ? eur(l.gain, { sign: true, hide: false }) : '—' }}</span>
+              <span class="pf-num lot-g" :class="l.take <= 0 ? 'muted' : l.gain >= 0 ? 't-gain' : 't-loss'"><Num :value="l.take > 0 ? l.gain : null" sign :hide="false" /></span>
             </li>
           </ul>
           <p class="body-sm muted note pad"><Info :size="14" :stroke-width="1.75" /> El precio de cada lote incluye su comisión de compra. Es una estimación para decidir; el dato oficial es el informe fiscal del bróker.</p>
@@ -324,23 +324,23 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">En {{ ic.years }} {{ ic.years == 1 ? 'año' : 'años' }} tendrías <Num :value="icEnd.value" :decimals="0" :hide="false" /></h2>
+          <h2 class="h3">En <Num kind="num" :value="Number(ic.years) || 0" :decimals="0" /> {{ ic.years == 1 ? 'año' : 'años' }} tendrías <Num :value="icEnd.value" :decimals="0" :hide="false" /></h2>
           <div class="kpis kpis-4">
-            <div class="kpi"><p class="pf-overline">De tu bolsillo</p><p class="pf-num v"><Num :value="icEnd.contributed" :decimals="0" :hide="false" /></p><p class="body-sm muted">{{ n(icEnd.contributed / icEnd.value * 100, 0) }} % del total</p></div>
+            <div class="kpi"><p class="pf-overline">De tu bolsillo</p><p class="pf-num v"><Num :value="icEnd.contributed" :decimals="0" :hide="false" /></p><p class="body-sm muted"><Num kind="pct" :value="icEnd.contributed / icEnd.value * 100" :decimals="0" :sign="false" /> del total</p></div>
             <div class="kpi"><p class="pf-overline">Lo que ha puesto el mercado</p><p class="pf-num v t-gain"><Num :value="icEnd.value - icEnd.contributed" :decimals="0" sign :hide="false" /></p><p class="body-sm muted"><Num :value="icEnd.growth" :decimals="0" :hide="false" /> revalorización · <Num :value="icEnd.divReinvested" :decimals="0" :hide="false" /> dividendos</p></div>
             <div class="kpi"><p class="pf-overline">Renta neta al final</p><p class="pf-num v"><Num :value="icEnd.monthlyIncome" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted"><Num :value="icEnd.divYear" :decimals="0" :hide="false" /> netos el último año</p></div>
-            <div class="kpi"><p class="pf-overline">En euros de hoy</p><p class="pf-num v"><Num :value="icEnd.real" :decimals="0" :hide="false" /></p><p class="body-sm muted">con una inflación del {{ n(ic.inflationPct, 1) }} %</p></div>
+            <div class="kpi"><p class="pf-overline">En euros de hoy</p><p class="pf-num v"><Num :value="icEnd.real" :decimals="0" :hide="false" /></p><p class="body-sm muted">con una inflación del <Num kind="pct" :value="Number(ic.inflationPct) || 0" :decimals="1" :sign="false" /></p></div>
           </div>
           <p v-if="!ic.reinvest" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Sin reinvertir, cobrarías <Num :value="icEnd.divPaid" :decimals="0" :hide="false" /> en dividendos netos por el camino, que no están en el total.</p>
           <Chart :options="icChart" />
-          <p v-if="icDouble" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> A un {{ n((ic.yieldPct * (1 - ic.taxPct / 100)) + ic.growthPct, 1) }} % al año (dividendo neto + revalorización), el dinero se duplica cada {{ n(icDouble, 0) }} años sin aportar nada (regla del 72). Mismo cálculo que tu hoja IC Calc: cada mes se aporta, se cobra el dividendo y el capital crece.</p>
+          <p v-if="icDouble" class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> A un <Num kind="pct" :value="(ic.yieldPct * (1 - ic.taxPct / 100)) + ic.growthPct" :decimals="1" :sign="false" /> al año (dividendo neto + revalorización), el dinero se duplica cada <Num kind="num" :value="icDouble" :decimals="0" /> años sin aportar nada (regla del 72). Mismo cálculo que tu hoja IC Calc: cada mes se aporta, se cobra el dividendo y el capital crece.</p>
         </div>
 
         <div class="pf-card list-card">
           <div class="pad"><h2 class="h3">Año a año</h2></div>
           <table class="pf-table ytab">
             <thead><tr><th>Año</th><th class="is-num">Capital</th><th class="is-num col-x">De tu bolsillo</th><th class="is-num">Dividendo neto</th><th class="is-num col-x">Renta al mes</th></tr></thead>
-            <tbody><tr v-for="r in icRows.slice(1)" :key="r.year"><td class="pf-num">{{ r.year }}</td><td class="is-num">{{ eur(r.value, { decimals: 0, hide: false }) }}</td><td class="is-num col-x muted">{{ eur(r.contributed, { decimals: 0, hide: false }) }}</td><td class="is-num t-gain">{{ eur(r.divYear, { decimals: 0, hide: false }) }}</td><td class="is-num col-x">{{ eur(r.monthlyIncome, { decimals: 0, hide: false }) }}</td></tr></tbody>
+            <tbody><tr v-for="r in icRows.slice(1)" :key="r.year"><td class="pf-num">{{ r.year }}</td><td class="is-num"><Num :value="r.value" :decimals="0" :hide="false" /></td><td class="is-num col-x muted"><Num :value="r.contributed" :decimals="0" :hide="false" /></td><td class="is-num t-gain"><Num :value="r.divYear" :decimals="0" :hide="false" /></td><td class="is-num col-x"><Num :value="r.monthlyIncome" :decimals="0" :hide="false" /></td></tr></tbody>
           </table>
         </div>
       </template>
@@ -360,12 +360,17 @@ const obChart = computed(() => {
         </div>
 
         <div class="pf-card block">
-          <h2 class="h3">{{ obTitle }}</h2>
+          <h2 class="h3">
+            <template v-if="!isFinite(obNeed)">Pon una rentabilidad por dividendo para calcularlo</template>
+            <template v-else-if="obMonths === 0">Ya lo tienes: tu cartera daría <Num :value="obNow" :decimals="0" :hide="false" /> al mes</template>
+            <template v-else-if="obMonths == null">Con <Num :value="obIn.monthly" :decimals="0" :hide="false" /> al mes no llegas en 60 años</template>
+            <template v-else>Con <Num :value="obIn.monthly" :decimals="0" :hide="false" /> al mes cobrarías <Num :value="obIn.target" :decimals="0" :hide="false" /> netos al mes en <Num kind="num" :value="Math.floor(obMonths / 12)" :decimals="0" /> años<template v-if="obMonths % 12"> y <Num kind="num" :value="obMonths % 12" :decimals="0" /> {{ obMonths % 12 === 1 ? 'mes' : 'meses' }}</template></template>
+          </h2>
           <div class="kpis kpis-4">
-            <div class="kpi hl"><p class="pf-overline">Capital necesario</p><p class="pf-num v">{{ isFinite(obNeed) ? eur(obNeed, { decimals: 0, hide: false }) : '—' }}</p><p class="body-sm muted">al {{ n(ob.yieldPct, 1) }} % con un {{ n(ob.taxPct, 0) }} % de retención</p></div>
-            <div class="kpi"><p class="pf-overline">Hoy cobrarías</p><p class="pf-num v"><Num :value="obNow" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted">el {{ n(Math.min(100, obNow / ob.target * 100), 0) }} % del objetivo</p></div>
-            <div class="kpi"><p class="pf-overline">Con tu aportación</p><p class="pf-num v">{{ obMonths === 0 ? 'Ya' : obMonths == null ? '+60 años' : years(obMonths) }}</p><p class="body-sm muted">{{ obMonths ? inYear(obMonths) : '' }}</p></div>
-            <div class="kpi"><p class="pf-overline">Para llegar en {{ ob.years }} años</p><p class="pf-num v">{{ obMonthly == null ? '—' : eur(obMonthly, { decimals: 0, hide: false }) }}<span class="per">/mes</span></p><p class="body-sm muted">{{ obMonthly != null && obMonthly > ob.monthly ? `${eur(obMonthly - ob.monthly, { decimals: 0, hide: false })} más que ahora` : 'te sobra con lo que aportas' }}</p></div>
+            <div class="kpi hl"><p class="pf-overline">Capital necesario</p><p class="pf-num v"><Num :value="isFinite(obNeed) ? obNeed : null" :decimals="0" :hide="false" /></p><p class="body-sm muted">al <Num kind="pct" :value="Number(ob.yieldPct) || 0" :decimals="1" :sign="false" /> con un <Num kind="pct" :value="Number(ob.taxPct) || 0" :decimals="0" :sign="false" /> de retención</p></div>
+            <div class="kpi"><p class="pf-overline">Hoy cobrarías</p><p class="pf-num v"><Num :value="obNow" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted">el <Num kind="pct" :value="ob.target ? Math.min(100, obNow / ob.target * 100) : 0" :decimals="0" :sign="false" /> del objetivo</p></div>
+            <div class="kpi"><p class="pf-overline">Con tu aportación</p><p class="pf-num v"><template v-if="obMonths === 0">Ya</template><template v-else-if="obMonths == null">+60 años</template><template v-else><Num kind="num" :value="Math.floor(obMonths / 12)" :decimals="0" /><span class="per">a</span> <Num kind="num" :value="obMonths % 12" :decimals="0" /><span class="per">m</span></template></p><p class="body-sm muted">{{ obMonths ? inYear(obMonths) : '' }}</p></div>
+            <div class="kpi"><p class="pf-overline">Para llegar en <Num kind="num" :value="Number(ob.years) || 0" :decimals="0" /> años</p><p class="pf-num v"><Num :value="obMonthly" :decimals="0" :hide="false" /><span class="per">/mes</span></p><p class="body-sm muted"><template v-if="obMonthly != null && obMonthly > ob.monthly"><Num :value="obMonthly - ob.monthly" :decimals="0" :hide="false" /> más que ahora</template><template v-else>te sobra con lo que aportas</template></p></div>
           </div>
           <Chart v-if="obChart" :options="obChart" />
           <p class="body-sm muted note"><Info :size="14" :stroke-width="1.75" /> Renta neta que daría la cartera cada año si reinviertes los dividendos hasta llegar. Sin inflación: <Num :value="ob.target" :decimals="0" :hide="false" /> dentro de 20 años comprarán menos que hoy.</p>
@@ -438,7 +443,7 @@ label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lot-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .lot-main { font-size: 15px; }
 .lot-bar { display: block; height: 4px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; margin-top: 2px; }
-.lot-bar span { display: block; height: 100%; background: var(--chart-1); }
+.lot-bar span { display: block; height: 100%; background: var(--chart-1); transition: width .3s ease; }
 .lot-g { white-space: nowrap; }
 .empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 @media (min-width: 700px) {

@@ -97,7 +97,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
               <div><dt>Yield on cost</dt><dd class="pf-num"><Num kind="pct" :value="total.yoc" :sign="false" /></dd></div>
             </dl>
             <ul class="legend">
-              <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num">{{ w(s.weight) }}</b></button></li>
+              <li v-for="s in slices" :key="s.name"><button @click="picked = s.name"><i :style="{ background: s.color }" /><span class="lg-name">{{ s.name }}</span><b class="pf-num"><Num kind="pct" :value="s.weight * 100" :decimals="1" :sign="false" /></b></button></li>
             </ul>
             <p class="body-sm muted">Pulsa un tramo para ver su detalle.</p>
           </section>
@@ -130,7 +130,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
         <table class="pf-table">
           <thead><tr><th>Activo</th><th class="is-num">Posición</th><th class="col-spark">6 meses</th><th class="is-num">Hoy</th><th class="is-num">Plusvalía</th><th class="is-num col-inc">Renta 12 m</th></tr></thead>
           <tbody v-for="s in sections" :key="s.name">
-            <tr v-if="by !== 'none'" class="sec-row"><td colspan="6"><span class="pf-overline">{{ s.name }}</span> <span class="body-sm muted pf-num">{{ w(s.weight) }} · {{ eur(s.value, { decimals: 0 }) }}</span></td></tr>
+            <tr v-if="by !== 'none'" class="sec-row"><td colspan="6"><span class="pf-overline">{{ s.name }}</span> <span class="body-sm muted pf-num"><Num kind="pct" :value="s.weight * 100" :decimals="1" :sign="false" /> · <Num :value="s.value" :decimals="0" /></span></td></tr>
             <tr v-for="p in s.items" :key="p.id" class="pos-row" tabindex="0" @click="open(p)" @keydown.enter="open(p)">
               <td>
                 <div class="pf-asset">
@@ -206,7 +206,9 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .stats dd { margin: 0; font-size: 14px; }
 .stats .big { font-size: 20px; line-height: 28px; }
 .small { font-size: 12px; }
-.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px var(--space-4); }
+.legend { list-style: none; margin: 0; padding: 0 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 26px; align-content: start; gap: 2px var(--space-4);
+  /* Alto fijo (5 filas) para que la card no cambie entre Grupo, Clase, Sector, Región o Sin grupo; si hay más tramos, se desplaza por dentro */
+  height: 152px; overflow-y: auto; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); }
 .legend button { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 4px 0; background: none; border: 0; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 .legend button:hover { color: var(--accent); }
 .legend i, .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
@@ -231,8 +233,8 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .closed-toggle .h3 { margin: 0; }
 @media (min-width: 900px) { .alloc { grid-template-columns: minmax(240px, 300px) 1fr; gap: var(--space-8); } .stats { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 599px) {
-  .legend { grid-template-columns: 1fr; }
-  .legend button { padding: 7px 0; border-top: 1px solid var(--line); }
+  .legend { grid-template-columns: 1fr; grid-auto-rows: 37px; gap: 0; height: 197px; }
+  .legend button { height: 37px; padding: 0; border-top: 1px solid var(--line); }
   .stats .sub { display: block; }
 }
 @media (max-width: 899px) {

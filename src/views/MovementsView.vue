@@ -97,7 +97,7 @@ const TRIG = { cron: 'automática', open: 'al abrir la app', manual: 'manual' }
           </div>
           <label class="search"><Search :size="16" :stroke-width="1.75" aria-hidden="true" /><input v-model="q" type="search" placeholder="Buscar activo" aria-label="Buscar activo" @input="limit = 60" /></label>
         </div>
-        <p class="body-sm muted count">{{ filtered.length }} movimientos · saldo <Num :value="filteredTotal" sign /> en efectivo</p>
+        <p class="body-sm muted count"><Num kind="num" :value="filtered.length" :decimals="0" /> movimientos · saldo <Num :value="filteredTotal" sign /> en efectivo</p>
         <div class="pf-card list-card">
           <template v-for="g in groups" :key="g.month">
             <div class="month"><span class="pf-month">{{ MONTHS_FULL[+g.month.slice(5, 7) - 1] }} <span>{{ g.month.slice(0, 4) }}</span></span></div>

@@ -148,7 +148,7 @@ const currentYear = new Date().getFullYear().toString()
           <div class="dh-text"><div class="h3">{{ selected.name }}</div><div class="pf-asset__ticker">{{ selected.symbol }}{{ selected.isin ? ' · ' + selected.isin : '' }}</div></div>
           <button class="pf-btn pf-btn--ghost pf-btn--sm icon-only" aria-label="Cerrar" @click="selected = null"><X :size="20" :stroke-width="1.75" /></button>
         </header>
-        <div class="big-score"><span class="pf-num">{{ n1(selected.result.score) }}</span><span class="pill" :style="sig(selected.result.signal)">{{ selected.result.signal }}</span></div>
+        <div class="big-score"><span class="pf-num"><Num kind="num" :value="selected.result.score" :decimals="1" /></span><span class="pill" :style="sig(selected.result.signal)">{{ selected.result.signal }}</span></div>
         <p class="body-sm muted">
           Cotiza a {{ money(selected.result.price, selected.result.currency) }}.
           <template v-if="selected.result.toUndervalued != null">{{ selected.result.toUndervalued <= 0 ? `Está ${n1(-selected.result.toUndervalued)} % por debajo de la banda barata.` : `Tendría que bajar un ${n1(selected.result.toUndervalued / (1 + selected.result.toUndervalued / 100))} % para tocar la banda barata (${money(selected.result.undervalued, selected.result.currency)}).` }}</template>
@@ -162,7 +162,7 @@ const currentYear = new Date().getFullYear().toString()
           <li v-for="f in FACTORS" :key="f[0]">
             <span>{{ f[1] }}</span>
             <span class="ftrack"><span :class="{ neg: selected.result.breakdown[f[0]] < 0 }" :style="{ width: `${Math.min(Math.abs(selected.result.breakdown[f[0]] ?? 0) / f[2], 1) * 100}%` }" /></span>
-            <span class="pf-num fval">{{ n1(selected.result.breakdown[f[0]]) }}<span class="muted"> / {{ f[2] }}</span></span>
+            <span class="pf-num fval"><Num kind="num" :value="selected.result.breakdown[f[0]]" :decimals="1" /><span class="muted"> / {{ f[2] }}</span></span>
           </li>
         </ul>
         <dl class="facts">

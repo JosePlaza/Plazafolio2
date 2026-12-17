@@ -117,7 +117,7 @@ const costTotal = computed(() => (d.value ? d.value.costs.fees12m + d.value.cost
         <div class="kpis">
           <div class="pf-card pf-stat"><p class="pf-overline">Tu cartera</p><p class="pf-stat__value" :class="`t-${win.mine >= 0 ? 'gain' : 'loss'}`"><Num kind="pct" :value="win.mine" /></p><div class="pf-stat__meta">rentabilidad del periodo (TTWROR)</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">{{ benchName }}</p><p class="pf-stat__value"><Num kind="pct" :value="win.bench" /></p><div class="pf-stat__meta">{{ bench === 'sp' ? d.benchmarkSp : d.benchmark }}</div></div>
-          <div class="pf-card pf-stat"><p class="pf-overline">Anualizada</p><p class="pf-stat__value">{{ d.returns.ttwrorAnnual == null ? '—' : pct(d.returns.ttwrorAnnual) }}</p><div class="pf-stat__meta">desde {{ fmon(d.start) }}, al año</div></div>
+          <div class="pf-card pf-stat"><p class="pf-overline">Anualizada</p><p class="pf-stat__value"><Num kind="pct" :value="d.returns.ttwrorAnnual" /></p><div class="pf-stat__meta">desde {{ fmon(d.start) }}, al año</div></div>
           <div class="pf-card pf-stat"><p class="pf-overline">TIR</p><p class="pf-stat__value"><Num kind="pct" :value="d.returns.irr" /></p><div class="pf-stat__meta">anual, teniendo en cuenta cuándo aportas</div></div>
         </div>
         <div class="pf-card chart">
