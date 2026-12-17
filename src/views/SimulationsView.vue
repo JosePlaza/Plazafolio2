@@ -313,7 +313,7 @@ const obChart = computed(() => {
           <div class="fields f3">
             <label><span class="lbl">Capital inicial (€)</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
             <label><span class="lbl">Aportación mensual (€)</span><span class="unit-in"><input v-model.number="ic.monthly" class="pf-input" type="number" min="0" step="10" inputmode="decimal" /></span></label>
-            <label class="yrs-field"><span class="lbl">Años</span><span class="range-row"><input v-model.number="ic.years" type="range" min="1" max="50" step="1" aria-label="Años" /><b class="pf-num yrs">{{ ic.years }}</b></span></label>
+            <label><span class="lbl">Años</span><span class="unit-in"><input v-model.number="ic.years" class="pf-input" type="number" min="1" max="60" step="1" inputmode="numeric" /></span></label>
             <label><span class="lbl">Rentabilidad por dividendo (%)</span><span class="unit-in"><input v-model.number="ic.yieldPct" class="pf-input" type="number" min="0" step="0.1" inputmode="decimal" /></span><span class="hint">tu cartera: {{ n(d.defaults.yield * 100, 1) }} %</span></label>
             <label><span class="lbl">Revalorización anual (%)</span><span class="unit-in"><input v-model.number="ic.growthPct" class="pf-input" type="number" step="0.1" inputmode="decimal" /></span></label>
             <label><span class="lbl">Retención de dividendos (%)</span><span class="unit-in"><input v-model.number="ic.taxPct" class="pf-input" type="number" min="0" max="100" step="1" inputmode="decimal" /></span></label>
