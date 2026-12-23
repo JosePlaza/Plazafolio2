@@ -3,6 +3,7 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { api } from './api'
 import { forgetSession } from './session'
+import { refreshLive } from './live'
 import router from '../router'
 
 const KEY = (path) => `pf-cache:${path}`
@@ -10,7 +11,7 @@ export function clearViewCache() {
   try { Object.keys(localStorage).filter((k) => k.startsWith('pf-cache:')).forEach((k) => localStorage.removeItem(k)) } catch {}
 }
 
-export function useView(path, valid = () => true) {
+export function useView(path, valid = () => true, { live = false } = {}) {
   const d = ref(null)
   const error = ref(null)
   const accept = (r) => {
@@ -31,7 +32,7 @@ export function useView(path, valid = () => true) {
     }
   }
   const onSync = () => load()
-  onMounted(() => { load(); window.addEventListener('pf-synced', onSync) })
+  onMounted(() => { load(); window.addEventListener('pf-synced', onSync); if (live) refreshLive() })
   onUnmounted(() => window.removeEventListener('pf-synced', onSync))
   return { d, error, load }
 }

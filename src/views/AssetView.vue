@@ -10,9 +10,10 @@ import { useView, clearViewCache } from '../lib/useView'
 import AssetAvatar from '../components/AssetAvatar.vue'
 import AssetChart from '../components/AssetChart.vue'
 import LogoLoader from '../components/LogoLoader.vue'
+import PriceTag from '../components/PriceTag.vue'
 
 const route = useRoute()
-const { d, error } = useView(`data/asset?key=${encodeURIComponent(route.params.key)}`, (r) => r.missing || Array.isArray(r.prices))
+const { d, error } = useView(`data/asset?key=${encodeURIComponent(route.params.key)}`, (r) => r.missing || Array.isArray(r.prices), { live: true })
 const menu = ref(false)
 const saving = ref(false)
 const TYPE = { PURCHASE: 'Compra', SALE: 'Venta', DIVIDEND: 'Dividendo' }
@@ -118,7 +119,7 @@ onUnmounted(() => document.removeEventListener('click', close))
           <div><dt>Sector</dt><dd>{{ d.sector }}</dd></div>
           <div><dt>Región</dt><dd>{{ d.region }}</dd></div>
           <div><dt>Primera compra</dt><dd>{{ fdate(d.firstBuy) }}</dd></div>
-          <div><dt>Precio del</dt><dd>{{ fdate(d.priceDate) }}</dd></div>
+          <div><dt>Cotización</dt><dd><PriceTag plain :id="d.id" :date="d.priceDate" :live="d.live" :at="d.cachedAt" /></dd></div>
         </dl>
       </div>
 

@@ -2,6 +2,7 @@
 import { requireOwner } from '../../lib/server/session.js'
 import { db, ok } from '../../lib/server/supabase.js'
 import { VIEWS, readView } from '../../lib/server/views.js'
+import { refreshLive, readLive } from '../../lib/server/live.js'
 
 // Estado de la última sincronización (en vivo, no se guarda en caché)
 async function syncStatus() {
@@ -18,6 +19,11 @@ export default async function handler(req, res) {
   // /api/data/asset?key=ISIN → ficha de un activo
   const key = String(req.query.key ?? '').replace(/[^A-Za-z0-9-]/g, '')
   const name = req.query.view === 'asset' && key ? `asset:${key}` : req.query.view
+  // POST /api/data/live → pide la cotización en directo si toca (como mucho cada 15 min) y recalcula las vistas
+  if (name === 'live') {
+    try { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json(req.method === 'POST' ? await refreshLive() : await readLive()) }
+    catch (e) { return res.status(500).json({ error: e.message }) }
+  }
   if (!VIEWS.includes(name) && !name.startsWith('asset:')) return res.status(404).json({ error: 'Esta vista no existe' })
   try {
     res.setHeader('Cache-Control', 'no-store')

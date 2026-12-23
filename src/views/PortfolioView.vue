@@ -6,12 +6,15 @@ import { ArrowLeft } from 'lucide-vue-next'
 import { eur, pct, tone, css, byMonth } from '../lib/format'
 import DateTile from '../components/DateTile.vue'
 import { useView } from '../lib/useView'
+import PriceTag from '../components/PriceTag.vue'
 import AssetAvatar from '../components/AssetAvatar.vue'
 import Sparkline from '../components/Sparkline.vue'
 import AllocationPie from '../components/AllocationPie.vue'
 import LogoLoader from '../components/LogoLoader.vue'
 
-const { d, error } = useView('data/portfolio', (r) => Array.isArray(r.positions))
+const { d, error } = useView('data/portfolio', (r) => Array.isArray(r.positions), { live: true })
+// Fecha de la cotización más reciente (sin Bitcoin, que cotiza siempre)
+const lastDate = computed(() => (d.value?.positions ?? []).filter((p) => p.id !== 'BTC').map((p) => p.priceDate).filter(Boolean).sort().at(-1) ?? null)
 const router = useRouter()
 const by = ref((() => { try { return localStorage.getItem('pf-cartera-by') || 'group' } catch { return 'group' } })())
 const picked = ref(null)
@@ -63,7 +66,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 <template>
   <section class="page portfolio">
     <p class="pf-overline">¿Qué tengo?</p>
-    <h1 class="h1 page-title">Cartera</h1>
+    <div class="title-row"><h1 class="h1 page-title">Cartera</h1><PriceTag v-if="d && !d.empty" :date="lastDate" :live="d.live" :at="d.cachedAt" /></div>
 
     <div v-if="error" class="pf-card empty">
       <h2 class="h2">{{ error.status === 401 ? 'Inicia sesión para ver tu cartera' : 'No se pudieron cargar los datos' }}</h2>
@@ -185,6 +188,7 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 <style scoped>
 .portfolio { display: flex; flex-direction: column; gap: var(--space-4); }
 .page-title { margin-bottom: var(--space-2); }
+.title-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .toolbar .pf-seg { overflow-x: auto; max-width: 100%; }
 .toolbar .pf-seg button { white-space: nowrap; flex: none; }

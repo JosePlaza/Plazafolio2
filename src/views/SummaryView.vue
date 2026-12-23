@@ -6,11 +6,12 @@ import { RouterLink } from 'vue-router'
 import { Eye, EyeOff, TrendingUp, TrendingDown } from 'lucide-vue-next'
 import { api } from '../lib/api'
 import { useView } from '../lib/useView'
+import PriceTag from '../components/PriceTag.vue'
 import { eur, pct, tone, privateMode, togglePrivate } from '../lib/format'
 import HeatMap from '../components/HeatMap.vue'
 import EvolutionChart from '../components/EvolutionChart.vue'
 
-const { d, error, load } = useView('data/summary', (r) => !(r.total == null || !r.goal))
+const { d, error, load } = useView('data/summary', (r) => !(r.total == null || !r.goal), { live: true })
 
 const goalPct = computed(() => (d.value ? Math.min(d.value.total / d.value.goal.amount, 1) : 0))
 const income12 = computed(() => (d.value ? d.value.dividends12m + d.value.interest12m : 0))
@@ -52,7 +53,7 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
           <span class="pf-delta" :class="`pf-delta--${tone(d.dayChangePct)}`">
             <component :is="d.dayChange >= 0 ? TrendingUp : TrendingDown" :size="14" :stroke-width="1.75" aria-hidden="true" /><Num kind="pct" :value="d.dayChangePct" />
           </span>
-          <span>hoy · <Num :value="d.dayChange" sign /> · cierre del {{ fdate(d.lastPriceDate) }}</span>
+          <span>hoy · <Num :value="d.dayChange" sign /> · <PriceTag plain :date="d.lastPriceDate" :live="d.live" :at="d.cachedAt" /></span>
         </div>
       </header>
 
