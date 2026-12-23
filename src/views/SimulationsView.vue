@@ -96,6 +96,13 @@ const fTitle = computed(() => {
   return `Vendiendo ${sh(r.sold)} títulos ${r.gain >= 0 ? 'ganarías' : 'perderías'} ${eur(Math.abs(r.gain), { hide: false })}`
 })
 const fdate = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
+// Cuándo es el precio y cuándo se calcularon los datos (para saber si están al día)
+const dshort = (s) => new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+const stamp = (p) => {
+  const at = d.value?.cachedAt ? new Date(d.value.cachedAt) : null
+  return { price: p?.priceDate ? dshort(p.priceDate) : null, at: at ? `${dshort(at)}, ${at.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : null,
+    old: p?.priceDate ? (Date.now() - Date.parse(p.priceDate)) / 864e5 > 4 : false }
+}
 const fChart = computed(() => {
   const r = fRes.value
   if (!r) return null
@@ -200,6 +207,7 @@ const obChart = computed(() => {
       <!-- ═══ PONDERAR ═══ -->
       <template v-if="tab === 'ponderar' && pPos">
         <div class="pf-card form">
+          <span class="upd-tag" :class="{ old: stamp(pPos).old }" :title="stamp(pPos).old ? 'La cotización tiene más de 4 días: sincroniza en Ajustes' : ''"><template v-if="stamp(pPos).price">Cotización del {{ stamp(pPos).price }}</template><template v-if="stamp(pPos).price && stamp(pPos).at"> · </template><template v-if="stamp(pPos).at">datos de {{ stamp(pPos).at }}</template></span>
           <div class="row1">
             <div class="asset-pick">
               <AssetAvatar :logo="pPos.logo" :ticker="pPos.ticker" :size="36" />
@@ -260,6 +268,7 @@ const obChart = computed(() => {
       <!-- ═══ FIFO ═══ -->
       <template v-else-if="tab === 'fifo' && fPos">
         <div class="pf-card form">
+          <span class="upd-tag" :class="{ old: stamp(fPos).old }" :title="stamp(fPos).old ? 'La cotización tiene más de 4 días: sincroniza en Ajustes' : ''"><template v-if="stamp(fPos).price">Cotización del {{ stamp(fPos).price }}</template><template v-if="stamp(fPos).price && stamp(fPos).at"> · </template><template v-if="stamp(fPos).at">datos de {{ stamp(fPos).at }}</template></span>
           <div class="row1">
             <div class="asset-pick">
               <AssetAvatar :logo="fPos.logo" :ticker="fPos.ticker" :size="36" />
@@ -409,7 +418,11 @@ const obChart = computed(() => {
 .page-title { margin-bottom: var(--space-2); }
 .toolbar { max-width: 100%; overflow-x: auto; }
 .toolbar .pf-seg button { white-space: nowrap; flex: none; }
-.form { display: flex; flex-direction: column; gap: var(--space-4); }
+.form { display: flex; flex-direction: column; gap: var(--space-4); position: relative; }
+.upd-tag { position: absolute; top: var(--space-3); right: var(--space-4); font-size: 11px; line-height: 20px; padding: 0 var(--space-2); border-radius: var(--radius-full); background: var(--surface-sunken); border: 1px solid var(--line); color: var(--ink-muted); white-space: nowrap; }
+.upd-tag.old { color: var(--chart-2); border-color: color-mix(in srgb, var(--chart-2) 45%, var(--line)); }
+@media (max-width: 1099px) { .upd-tag { position: static; align-self: flex-end; margin-bottom: calc(var(--space-2) * -1); } }
+@media (max-width: 699px) { .upd-tag { align-self: flex-start; white-space: normal; } }
 .asset-pick { display: flex; align-items: flex-end; gap: var(--space-3); }
 .grow { flex: 1; min-width: 0; }
 .grow select { width: 100%; }
