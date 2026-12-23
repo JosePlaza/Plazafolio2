@@ -10,6 +10,7 @@ import { useView } from '../lib/useView'
 import { eur, pct, css, brandGradient } from '../lib/format'
 import { ponderarTable, newAvg, fifoSale, irpfVenta, compound, capitalFor, monthsTo, monthlyFor } from '../lib/simulate'
 import AssetAvatar from '../components/AssetAvatar.vue'
+import PfSelect from '../components/PfSelect.vue'
 import DateTile from '../components/DateTile.vue'
 import LogoLoader from '../components/LogoLoader.vue'
 
@@ -40,6 +41,14 @@ const positions = computed(() => (d.value?.positions ?? []).filter((p) => p.shar
 const withLots = computed(() => positions.value.filter((p) => p.lots.length))
 const pick = (list, prefer) => list.find((p) => p.key === route.query.activo) ?? prefer(list) ?? list[0] ?? null
 const setAsset = (key) => router.replace({ query: { ...route.query, activo: key } })
+// Opciones del selector; en Ponderar, flecha según si comprar ese activo sube o baja tu precio medio
+const opt = (p) => ({ value: p.key, label: p.ticker, sub: p.name, logo: p.logo, ticker: p.ticker })
+const pOptions = computed(() => positions.value.map((p) => {
+  const diff = p.avgCost ? (p.price / p.avgCost - 1) * 100 : 0
+  const up = p.price > p.avgCost
+  return { ...opt(p), trend: up ? 'up' : 'down', trendTitle: `${up ? 'Comprar sube' : 'Comprar baja'} tu precio medio: cotiza un ${Math.abs(diff).toFixed(1).replace('.', ',')} % ${up ? 'por encima' : 'por debajo'}` }
+}))
+const fOptions = computed(() => withLots.value.map(opt))
 
 // ── Ponderar ──
 const pPos = computed(() => pick(positions.value, (l) => [...l].sort((a, b) => a.price / a.avgCost - b.price / b.avgCost)[0]))
@@ -210,11 +219,8 @@ const obChart = computed(() => {
           <span class="upd-tag" :class="{ old: stamp(pPos).old }" :title="stamp(pPos).old ? 'La cotización tiene más de 4 días: sincroniza en Ajustes' : ''"><template v-if="stamp(pPos).price">Cotización del {{ stamp(pPos).price }}</template><template v-if="stamp(pPos).price && stamp(pPos).at"> · </template><template v-if="stamp(pPos).at">datos de {{ stamp(pPos).at }}</template></span>
           <div class="row1">
             <div class="asset-pick">
-              <AssetAvatar :logo="pPos.logo" :ticker="pPos.ticker" :size="36" />
               <label class="grow"><span class="lbl">Activo</span>
-                <select class="pf-input" :value="pPos.key" @change="setAsset($event.target.value)">
-                  <option v-for="p in positions" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
-                </select>
+                <PfSelect :model-value="pPos.key" :options="pOptions" avatars aria-label="Activo" @update:model-value="setAsset" />
               </label>
             </div>
             <dl class="facts">
@@ -271,11 +277,8 @@ const obChart = computed(() => {
           <span class="upd-tag" :class="{ old: stamp(fPos).old }" :title="stamp(fPos).old ? 'La cotización tiene más de 4 días: sincroniza en Ajustes' : ''"><template v-if="stamp(fPos).price">Cotización del {{ stamp(fPos).price }}</template><template v-if="stamp(fPos).price && stamp(fPos).at"> · </template><template v-if="stamp(fPos).at">datos de {{ stamp(fPos).at }}</template></span>
           <div class="row1">
             <div class="asset-pick">
-              <AssetAvatar :logo="fPos.logo" :ticker="fPos.ticker" :size="36" />
               <label class="grow"><span class="lbl">Activo</span>
-                <select class="pf-input" :value="fPos.key" @change="setAsset($event.target.value)">
-                  <option v-for="p in withLots" :key="p.key" :value="p.key">{{ p.ticker }} · {{ p.name }}</option>
-                </select>
+                <PfSelect :model-value="fPos.key" :options="fOptions" avatars aria-label="Activo" @update:model-value="setAsset" />
               </label>
             </div>
             <dl class="facts">
@@ -425,7 +428,7 @@ const obChart = computed(() => {
 @media (max-width: 699px) { .upd-tag { align-self: flex-start; white-space: normal; } }
 .asset-pick { display: flex; align-items: flex-end; gap: var(--space-3); }
 .grow { flex: 1; min-width: 0; }
-.grow select { width: 100%; }
+.grow .pfs { width: 100%; }
 label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
 .ysrc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-bottom: var(--space-4); margin-bottom: var(--space-1); border-bottom: 1px solid var(--line); }
