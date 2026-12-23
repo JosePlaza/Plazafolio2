@@ -218,7 +218,7 @@ const obChart = computed(() => {
           </div>
           <div class="row2">
             <label class="slide"><span class="lbl">Aportación <b class="pf-num amt"><Num :value="pf.amount || 0" :decimals="0" :hide="false" /></b></span>
-              <input v-model.number="pf.amount" type="range" min="0" :max="pf.max" :step="pf.step / 5" aria-label="Aportación" />
+              <input v-model.number="pf.amount" type="range" min="0" :max="pf.max" step="5" aria-label="Aportación" />
             </label>
             <label class="small"><span class="lbl">Precio de compra</span><span class="unit-in"><input v-model.number="pf.price" class="pf-input" type="number" min="0" step="0.01" inputmode="decimal" /> €</span></label>
             <label class="small xs"><span class="lbl">Comisión</span><span class="unit-in"><input v-model.number="pf.fee" class="pf-input" type="number" min="0" step="0.5" inputmode="decimal" /> €</span></label>
