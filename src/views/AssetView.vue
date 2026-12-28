@@ -84,7 +84,7 @@ onUnmounted(() => document.removeEventListener('click', close))
         <AssetAvatar :logo="d.logo" :ticker="d.ticker" :dca="d.dca" :size="56" />
         <div class="title">
           <h1 class="h2">{{ d.name }}</h1>
-          <p class="body-sm muted">{{ d.ticker }}{{ d.isin ? ' · ' + d.isin : '' }} · {{ d.class }}<template v-if="d.dca"> · <span class="t-gain">con plan de inversión este mes</span></template></p>
+          <p class="body-sm muted">{{ d.ticker }}{{ d.isin ? ' · ' + d.isin : '' }} · {{ d.class }}<template v-if="d.dca"> · <span class="t-gain">en tu plan de inversión</span></template></p>
         </div>
         <div class="group-menu">
           <button class="pf-btn pf-btn--secondary pf-btn--sm" :aria-expanded="menu" aria-haspopup="listbox" :disabled="saving" @click.stop="menu = !menu">
