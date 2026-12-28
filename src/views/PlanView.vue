@@ -24,15 +24,21 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1)
 const w = (x) => `${(x * 100).toFixed(1).replace('.', ',')} %`
 const list = (arr) => (arr.length === 1 ? arr[0] : `${arr.slice(0, -1).join(', ')} y ${arr.at(-1)}`)
 
-const maxAmount = computed(() => Math.max(1, ...(d.value?.rows.map((r) => r.amount) ?? [])))
-const warned = computed(() => d.value?.rows.filter((r) => r.warn) ?? [])
+// Mes del reparto: el que propone el servidor (el siguiente si ya tiene aportaciones) o el que elijas
+const pick = ref(null)
+const months = computed(() => d.value?.months ?? [])
+const v = computed(() => months.value.find((m) => m.month === pick.value) ?? months.value.find((m) => m.month === d.value?.shownMonth) ?? d.value)
+const thisMonth = computed(() => months.value[0]?.month ?? d.value?.month)
+const monthLabel = (m) => `${cap(monthName(m))}${m === thisMonth.value ? '' : ' · próximo'}`
+const maxAmount = computed(() => Math.max(1, ...(v.value?.rows.map((r) => r.amount) ?? [])))
+const warned = computed(() => v.value?.rows.filter((r) => r.warn) ?? [])
 const monthTitle = computed(() => {
-  const x = d.value; if (!x) return ''
+  const x = v.value; if (!x) return ''
   if (!x.rows.length) return `${cap(monthName(x.month))}: tu Excel no tiene aportaciones asignadas`
   const base = `${cap(monthName(x.month))}: ${eur(x.budget.assigned, { decimals: 0, hide: false })} en ${x.rows.length} ${x.rows.length === 1 ? 'activo' : 'activos'}`
   return warned.value.length ? `${base}; ojo con ${list(warned.value.map((r) => r.ticker ?? r.name))}` : `${base}, sin avisos`
 })
-const reviews = computed(() => d.value?.rules.filter((r) => !r.ok).length ?? 0)
+const reviews = computed(() => v.value?.rules.filter((r) => !r.ok).length ?? 0)
 const by = computed(() => Object.fromEntries((d.value?.projection ?? []).map((s) => [s.name, s])))
 const projTitle = computed(() => {
   const b = by.value; if (!b.base) return ''
@@ -63,8 +69,14 @@ const projTitle = computed(() => {
 
       <!-- DCA -->
       <template v-if="tab === 'dca'">
+      <div v-if="months.length > 1" class="month-pick">
+        <div class="pf-seg" role="group" aria-label="Mes del reparto">
+          <button v-for="m in months" :key="m.month" :aria-pressed="v.month === m.month" @click="pick = m.month">{{ monthLabel(m.month) }}</button>
+        </div>
+        <span class="body-sm muted">{{ v.month === thisMonth ? 'El de este mes, que se ejecuta hacia el día 2' : `Ya tienes el reparto de ${monthName(v.month)} en tu Excel` }}</span>
+      </div>
       <div class="kpis kpis-2">
-        <div class="pf-card pf-stat"><p class="pf-overline">Este mes</p><p class="pf-stat__value"><Num :value="d.budget.assigned" :decimals="0" /></p><div class="pf-stat__meta">asignados de <Num :value="d.budget.thisMonth" :decimals="0" /> disponibles · lo normal son <Num :value="d.budget.monthly" :decimals="0" /></div></div>
+        <div class="pf-card pf-stat"><p class="pf-overline">{{ v.month === thisMonth ? 'Este mes' : cap(monthName(v.month)) }}</p><p class="pf-stat__value"><Num :value="v.budget.assigned" :decimals="0" /></p><div class="pf-stat__meta">asignados de <Num :value="v.budget.thisMonth" :decimals="0" /> disponibles · lo normal son <Num :value="d.budget.monthly" :decimals="0" /></div></div>
         <div class="pf-card pf-stat"><p class="pf-overline">Lo que ya pone la cartera</p><p class="pf-stat__value"><Num :value="d.income.monthly" /></p><div class="pf-stat__meta">al mes en dividendos e intereses, el <Num kind="pct" :value="d.income.share" :sign="false" /> de los <Num :value="d.budget.monthly" :decimals="0" :hide="false" /> que sueles aportar</div></div>
       </div>
 
@@ -72,8 +84,8 @@ const projTitle = computed(() => {
       <div class="pf-card block">
         <h2 class="h3">Planes de inversión · {{ monthTitle }}</h2>
         <p class="body-sm muted">Reparto de la hoja DCA de tu Excel, con la señal de cada activo en el <RouterLink to="/ranking">Ranking</RouterLink></p>
-        <ul v-if="d.rows.length" class="rows">
-          <li v-for="r in d.rows" :key="r.isin ?? r.name">
+        <ul v-if="v.rows.length" class="rows">
+          <li v-for="r in v.rows" :key="r.isin ?? r.name">
             <AssetAvatar :logo="r.logo" :ticker="r.ticker ?? ''" :dca="true" :size="32" />
             <span class="who"><span class="name">{{ r.name }}</span><span class="pf-asset__ticker tk">{{ r.ticker ?? '—' }} · pesa {{ w(r.weight) }}<span v-if="r.warn" class="warn-d"> · <span class="t-warn">{{ r.warn }}</span></span></span></span>
             <span class="track"><span :style="{ width: `${(r.amount / maxAmount) * 100}%` }" /></span>
@@ -88,10 +100,10 @@ const projTitle = computed(() => {
       <div>
         <!-- Oportunidades -->
         <div class="pf-card block">
-          <h2 class="h3">{{ d.opportunities.length ? `${list(d.opportunities.slice(0, 3).map((o) => o.ticker))} ${d.opportunities.length === 1 ? 'está' : 'están'} en zona de compra y este mes no ${d.opportunities.length === 1 ? 'recibe' : 'reciben'} nada` : 'Nada fuera del plan está en zona de compra' }}</h2>
-          <p class="body-sm muted">Activos del Ranking con 60 puntos o más que no están en el reparto de {{ monthName(d.month) }}</p>
-          <ul v-if="d.opportunities.length" class="opps">
-            <li v-for="o in d.opportunities" :key="o.ticker">
+          <h2 class="h3">{{ v.opportunities.length ? `${list(v.opportunities.slice(0, 3).map((o) => o.ticker))} ${v.opportunities.length === 1 ? 'está' : 'están'} en zona de compra y ${v.month === thisMonth ? 'este mes' : `en ${monthName(v.month)}`} no ${v.opportunities.length === 1 ? 'recibe' : 'reciben'} nada` : 'Nada fuera del plan está en zona de compra' }}</h2>
+          <p class="body-sm muted">Activos del Ranking con 60 puntos o más que no están en el reparto de {{ monthName(v.month) }}</p>
+          <ul v-if="v.opportunities.length" class="opps">
+            <li v-for="o in v.opportunities" :key="o.ticker">
               <span class="who"><span class="name">{{ o.name }}</span><span class="pf-asset__ticker">{{ o.ticker }} · {{ o.held ? `pesa ${w(o.weight)}` : 'candidato' }}</span></span>
               <span class="pf-num">{{ o.score.toLocaleString('es-ES') }}</span>
               <span class="pill" :style="sig(o.signal)">{{ o.signal }}</span>
@@ -131,9 +143,9 @@ const projTitle = computed(() => {
       </div>
 
       <div class="pf-card block rules-card">
-          <h2 class="h3">{{ reviews ? `${reviews} de ${d.rules.length} reglas de EL PLAN piden revisión` : 'Cumples todas las reglas de EL PLAN' }}</h2>
+          <h2 class="h3">{{ reviews ? `${reviews} de ${v.rules.length} reglas de EL PLAN piden revisión` : 'Cumples todas las reglas de EL PLAN' }}</h2>
           <ul class="rules">
-            <li v-for="r in d.rules" :key="r.name" :class="r.ok ? 'ok' : 'rev'">
+            <li v-for="r in v.rules" :key="r.name" :class="r.ok ? 'ok' : 'rev'">
               <component :is="r.ok ? CircleCheck : TriangleAlert" :size="18" :stroke-width="1.75" aria-hidden="true" />
               <span class="who"><span>{{ r.name }}</span><span class="body-sm muted">{{ r.detail }}</span></span>
               <span class="pf-num val">{{ r.value }}</span>
@@ -213,4 +225,5 @@ const projTitle = computed(() => {
   .rows .warn-d { display: none; }
   .rows .warn-m { display: block; grid-column: 2 / -1; grid-row: 4; }
 }
+.month-pick { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
 </style>
