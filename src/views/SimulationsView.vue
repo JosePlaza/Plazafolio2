@@ -138,6 +138,12 @@ watch(d, (x) => {
     if (f.taxPct == null) f.taxPct = Math.round(x.defaults.tax ?? 19)
   }
 }, { immediate: true })
+// Revalorización del último año (informativa): precio de lo que tienes hoy, ponderado por peso, sin dividendos
+const appr = computed(() => {
+  const a = d.value?.appreciation; if (a?.y1 == null) return null
+  const pc = (x) => `${x.toFixed(2).replace('.', ',')} %`
+  return { y1: a.y1, title: [`Variación del precio en los últimos 12 meses de las posiciones que tienes hoy, ponderada por su peso; no incluye dividendos ni tus aportaciones`, a.y1NoBtc != null && a.y1NoBtc !== a.y1 ? `Sin Bitcoin: ${pc(a.y1NoBtc)}` : '', a.coverage < 99.5 ? `Cubre el ${a.coverage.toFixed(0)} % de la cartera (el resto no tiene un año de cotizaciones)` : ''].filter(Boolean).join('. ') }
+})
 const YSRC = computed(() => (d.value?.yields ? [['all', 'Toda la cartera', d.value.yields.all.yield], ['payers', 'La parte que reparte', d.value.yields.payers.yield]] : []))
 const num = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'boolean' ? v : Number(v) || 0]))
 const icRows = computed(() => compound({ ...num(ic.value), years: Math.min(60, Math.max(1, Number(ic.value.years) || 1)) }))
@@ -332,6 +338,7 @@ const obChart = computed(() => {
               <button v-for="y in YSRC" :key="y[0]" type="button" :aria-pressed="Math.abs(ic.yieldPct - y[2]) < 0.005" @click="ic.yieldPct = y[2]">{{ y[1] }} · <Num kind="pct" :value="y[2]" :sign="false" /></button>
             </div>
             <span class="body-sm muted">bruta y prevista, como en Cartera y Dividendos; la retención se aplica aquí abajo</span>
+            <span v-if="appr" class="appr body-sm" :title="appr.title"><span class="muted">Revalorización de tu cartera en el último año</span> <b class="pf-num" :class="appr.y1 >= 0 ? 't-gain' : 't-loss'"><Num kind="pct" :value="appr.y1" /></b><span class="muted"> · solo precio, sin dividendos</span></span>
           </div>
           <div class="fields f3">
             <label><span class="lbl">Capital inicial (€)</span><span class="unit-in"><input v-model.number="ic.capital" class="pf-input" type="number" min="0" step="100" inputmode="decimal" /></span></label>
@@ -377,6 +384,7 @@ const obChart = computed(() => {
               <button v-for="y in YSRC" :key="y[0]" type="button" :aria-pressed="Math.abs(ob.yieldPct - y[2]) < 0.005" @click="ob.yieldPct = y[2]">{{ y[1] }} · <Num kind="pct" :value="y[2]" :sign="false" /></button>
             </div>
             <span class="body-sm muted">bruta y prevista, como en Cartera y Dividendos; la retención se aplica aquí abajo</span>
+            <span v-if="appr" class="appr body-sm" :title="appr.title"><span class="muted">Revalorización de tu cartera en el último año</span> <b class="pf-num" :class="appr.y1 >= 0 ? 't-gain' : 't-loss'"><Num kind="pct" :value="appr.y1" /></b><span class="muted"> · solo precio, sin dividendos</span></span>
           </div>
           <div class="fields f3">
             <label class="f-wide"><span class="lbl">Quiero cobrar al mes, neto (€)</span><span class="unit-in big-in"><input v-model.number="ob.target" class="pf-input" type="number" min="0" step="50" inputmode="decimal" /></span></label>
@@ -427,7 +435,10 @@ label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lbl { font-size: 13px; line-height: 16px; font-weight: 500; color: var(--ink); }
 .ysrc { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding-bottom: var(--space-4); margin-bottom: var(--space-1); border-bottom: 1px solid var(--line); }
 .ysrc .pf-seg { max-width: 100%; overflow-x: auto; }
-.ysrc .pf-seg button { white-space: nowrap; }
+.appr { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+.appr b { font-weight: 600; }
+.ysrc .pf-seg button { white-space: nowrap; flex: none; }
+@media (max-width: 699px) { .ysrc .pf-seg { width: 100%; } .ysrc .pf-seg button { flex: 1 1 0; white-space: normal; height: auto; min-height: 30px; padding-top: 6px; padding-bottom: 6px; line-height: 1.3; } }
 .hint { font-size: 12px; color: var(--ink-subtle); white-space: nowrap; }
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3) var(--space-5); margin: 0; }
 .row1 { display: grid; grid-template-columns: 1fr; gap: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--line); }
