@@ -16,9 +16,16 @@ const { d, error, load } = useView('data/summary', (r) => !(r.total == null || !
 const goalPct = computed(() => (d.value ? Math.min(d.value.total / d.value.goal.amount, 1) : 0))
 const income12 = computed(() => (d.value ? d.value.dividends12m + d.value.interest12m : 0))
 const marketGain = computed(() => (d.value ? d.value.total - d.value.bitcoin - d.value.contributed : 0))
-const down = computed(() => d.value?.positions.filter((p) => p.change != null && p.change < 0).length ?? 0)
-const quoted = computed(() => d.value?.positions.filter((p) => p.change != null).length ?? 0)
-const heatTitle = computed(() => !d.value ? '' : down.value > quoted.value / 2 ? 'La mayoría de la cartera bajó en la última sesión' : down.value < quoted.value / 2 ? 'La mayoría de la cartera subió en la última sesión' : 'Sesión mixta: tantas subidas como bajadas')
+// Periodo del mapa de calor (se recuerda en el dispositivo)
+const PERIODS = [['1D', '1D'], ['1M', '1M'], ['3M', '3M'], ['6M', '6M'], ['1A', '1A']]
+const WHEN = { '1D': 'en la última sesión', '1M': 'en el último mes', '3M': 'en los últimos 3 meses', '6M': 'en los últimos 6 meses', '1A': 'en el último año' }
+const WHAT = { '1D': 'del día', '1M': 'en 1 mes', '3M': 'en 3 meses', '6M': 'en 6 meses', '1A': 'en 1 año' }
+const period = ref((() => { try { return localStorage.getItem('pf-heat-period') || '1D' } catch { return '1D' } })())
+const setPeriod = (p) => { period.value = p; try { localStorage.setItem('pf-heat-period', p) } catch {} }
+const chg = (p) => (period.value === '1D' ? p.change ?? p.changes?.['1D'] : p.changes?.[period.value]) ?? null
+const down = computed(() => d.value?.positions.filter((p) => chg(p) != null && chg(p) < 0).length ?? 0)
+const quoted = computed(() => d.value?.positions.filter((p) => chg(p) != null).length ?? 0)
+const heatTitle = computed(() => !d.value ? '' : down.value > quoted.value / 2 ? `La mayoría de la cartera bajó ${WHEN[period.value]}` : down.value < quoted.value / 2 ? `La mayoría de la cartera subió ${WHEN[period.value]}` : `${period.value === '1D' ? 'Sesión mixta' : 'Periodo mixto'}: tantas subidas como bajadas`)
 const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 </script>
 
@@ -75,9 +82,16 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
 
       <!-- Mapa de calor -->
       <div class="pf-card chart">
-        <h2 class="h3">{{ heatTitle }}</h2>
-        <p class="body-sm muted">{{ down }} de {{ quoted }} posiciones en negativo · tamaño = peso, color = variación del día</p>
-        <HeatMap :positions="d.positions" />
+        <div class="heat-head">
+          <div>
+            <h2 class="h3">{{ heatTitle }}</h2>
+            <p class="body-sm muted">{{ down }} de {{ quoted }} posiciones en negativo · tamaño = peso, color = variación del precio {{ WHAT[period] }}</p>
+          </div>
+          <div class="pf-seg" role="group" aria-label="Periodo">
+            <button v-for="p in PERIODS" :key="p[0]" :aria-pressed="period === p[0]" @click="setPeriod(p[0])">{{ p[1] }}</button>
+          </div>
+        </div>
+        <HeatMap :positions="d.positions" :period="period" />
       </div>
 
       <!-- Evolución -->
@@ -115,4 +129,6 @@ const fdate = (s) => s && new Date(s).toLocaleDateString('es-ES', { day: 'numeri
 .hero-skel { min-height: 120px; } .big { min-height: 380px; }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (min-width: 600px) { .kpis { grid-template-columns: repeat(3, 1fr); } .hero-value { font-size: 48px; line-height: 56px; } }
+.heat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.heat-head .pf-seg button { min-width: 36px; padding: 0 var(--space-2); }
 </style>
