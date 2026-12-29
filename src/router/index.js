@@ -28,7 +28,7 @@ const router = createRouter({
     { path: '/restablecer', name: 'restablecer', component: AUTH, meta: { label: 'Nueva contraseña', auth: true, public: true } },
     { path: '/cartera/:key', name: 'activo', component: () => import('../views/AssetView.vue'), meta: { label: 'Activo' } },
     { path: '/analisis/ranking', redirect: '/ranking' },
-    { path: '/:pathMatch(.*)*', redirect: '/' },
+    { path: '/:pathMatch(.*)*', name: 'no-encontrada', component: () => import('../views/NotFoundView.vue'), meta: { label: 'No encontrada' } },
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
