@@ -42,4 +42,20 @@ router.beforeEach(async (to) => {
   return true
 })
 
+// Tras publicar una versión nueva, la app instalada se actualiza sola y borra los archivos de la anterior.
+// Si la página abierta es la antigua, al entrar en una sección pide un archivo que ya no existe y la navegación
+// se quedaba parada en silencio. Ahora, en ese caso, se recarga la app directamente en la sección pedida
+// (como mucho una vez cada 10 s, para no entrar en bucle si el fallo es otro).
+const CHUNK_ERROR = /dynamically imported module|Importing a module script failed|error loading dynamically imported|Unable to preload CSS|Failed to fetch/i
+function reloadTo(path) {
+  try {
+    const last = Number(sessionStorage.getItem('pf-chunk-reload') || 0)
+    if (Date.now() - last < 10000) return false
+    sessionStorage.setItem('pf-chunk-reload', String(Date.now()))
+  } catch {}
+  window.location.assign(path)
+  return true
+}
+router.onError((err, to) => { if (CHUNK_ERROR.test(err?.message ?? '')) reloadTo(to?.fullPath ?? window.location.pathname) })
+
 export default router
