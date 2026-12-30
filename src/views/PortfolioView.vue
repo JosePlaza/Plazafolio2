@@ -7,6 +7,7 @@ import { eur, pct, tone, css, byMonth } from '../lib/format'
 import DateTile from '../components/DateTile.vue'
 import { useView } from '../lib/useView'
 import PriceTag from '../components/PriceTag.vue'
+import PortfolioEvolution from '../components/PortfolioEvolution.vue'
 import AssetAvatar from '../components/AssetAvatar.vue'
 import Sparkline from '../components/Sparkline.vue'
 import AllocationPie from '../components/AllocationPie.vue'
@@ -77,6 +78,8 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
     <div v-else-if="d && d.empty" class="pf-card empty"><h2 class="h2">Aún no hay datos</h2><RouterLink to="/ajustes" class="pf-btn pf-btn--primary">Sincronizar en Ajustes</RouterLink></div>
 
     <template v-else-if="d">
+      <PortfolioEvolution v-if="d.history?.length > 1" :history="d.history" class="evo-card" />
+
       <div class="toolbar">
         <div class="pf-seg" role="group" aria-label="Agrupar por">
           <button v-for="m in MODES" :key="m[0]" :aria-pressed="by === m[0]" @click="setBy(m[0])">{{ m[1] }}</button>
@@ -254,4 +257,5 @@ const open = (p) => router.push({ name: 'activo', params: { key: p.key } })
 .cl-only { display: none; }
 .cl-meta { font-size: 12px; line-height: 1.4; color: var(--ink-muted); margin-top: 2px; }
 @media (max-width: 899px) { .pf-table.closed thead { display: table-header-group; } .pf-table.closed td:not(.col-m) { display: table-cell; } .pf-table.closed .col-m { display: none; } .pf-table.closed td:nth-child(2) { width: 100%; } .pf-table.closed td { padding-left: var(--space-3); padding-right: var(--space-3); vertical-align: top; } .pf-table.closed .is-num { white-space: nowrap; } .cl-only { display: block; } .pf-table.closed .cl-av { display: none; } .cl-who { min-width: 0; } .cl-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; } }
+.evo-card { margin-bottom: var(--space-4); }
 </style>
