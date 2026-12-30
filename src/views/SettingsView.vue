@@ -50,6 +50,10 @@ async function sync(force = false) {
     const r = await api(`sync?trigger=manual${force ? '&force=1' : ''}`, { method: 'POST' })
     message.value = r.status === 'skipped'
       ? { ok: true, text: 'Todo al día: no hay cambios desde la última lectura.' }
+      : r.status === 'busy'
+      ? { ok: true, text: 'Ya hay una sincronización en marcha; en unos segundos estará al día.' }
+      : r.status === 'joined'
+      ? { ok: true, text: `Ya había una sincronización en marcha y acaba de terminar: ${r.summary?.posiciones ?? '—'} posiciones, ${r.summary?.movimientos ?? '—'} movimientos, patrimonio ${eur(r.summary?.patrimonio)}.` }
       : { ok: true, text: `Sincronizado: ${r.summary.posiciones} posiciones, ${r.summary.movimientos} movimientos, patrimonio ${eur(r.summary.patrimonio)}.` }
   } catch (e) { message.value = { ok: false, text: e.message } } finally { busy.value = ''; await load() }
 }

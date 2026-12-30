@@ -12,7 +12,8 @@ export default async function handler(req, res) {
     const started = Date.now()
     const result = await runSync({ trigger: isCron ? 'cron' : (req.query.trigger === 'open' ? 'open' : 'manual'), force: req.query.force === '1' })
     // Si han llegado datos nuevos (o las vistas no son de hoy), se recalculan y se guardan
-    if (result.status === 'ok' || await viewsStale()) { await buildViews(); result.views = true }
+    // Si se ha unido a otra sincronización en marcha, las vistas las recalcula esa
+    if (result.status === 'ok' || (!['joined', 'busy'].includes(result.status) && await viewsStale())) { await buildViews(); result.views = true }
     // El cron de cada mañana aprovecha el tiempo que sobra para adelantar el Ranking; lo que falte se completa al abrirlo
     if (isCron) { try { result.ranking = await refreshRanking({ deadline: started + 45000 }); if (!result.ranking.remaining && result.ranking.processed) await buildViews(['plan']) } catch (e) { result.ranking = { error: e.message } } }
     res.status(200).json(result)
