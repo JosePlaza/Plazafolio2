@@ -119,7 +119,7 @@ const histTitle = computed(() => (d.value?.history.length ? `Llevas ${eur(sum(d.
             <h2 class="h3">{{ yoyTitle }}</h2>
             <label class="switch body-sm"><input type="checkbox" role="switch" :checked="withInterest" @change="toggleInterest" /><span class="track" aria-hidden="true" />Incluir intereses</label>
           </div>
-          <p class="body-sm muted">Cobros netos de cada mes por año · los meses que faltan, estimados con línea discontinua</p>
+          <p class="body-sm muted">Cobros netos de cada mes por año · los meses que faltan, estimados en el color del año más suave</p>
           <YoyChart :yoy="d.yoy" :interest="withInterest" :year="year" />
           <div class="years-wrap"><table class="pf-table years">
             <thead><tr><th>Año</th><th class="is-num">Bruto</th><th class="is-num col-x">Retenido</th><th class="is-num">Neto</th><th class="is-num">Intereses</th></tr></thead>
