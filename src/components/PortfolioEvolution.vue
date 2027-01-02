@@ -51,8 +51,24 @@ const active = computed(() => {
     const contributed = end.contributed - start.contributed
     return { label: 'Todo el histórico', points: all, end, current: true, ret: (end.index / start.index - 1) * 100, change: end.value - start.value, contributed, gain: end.value - start.value - contributed }
   }
-  return segments.value.find((s) => s.key === sel.value) ?? segments.value[0] ?? null
+  return segments.value.find((s) => s.key === sel.value) ?? rolling.value ?? segments.value[0] ?? null
 })
+// Vista por defecto de 1M/1Q/6M/1A: los últimos N meses hasta hoy (el segmento natural en curso puede llevar solo unos días)
+const SPAN = { '1M': 1, '1Q': 3, '6M': 6, '1A': 12 }
+const RLABEL = { '1M': 'Último mes', '1Q': 'Últimos 3 meses', '6M': 'Últimos 6 meses', '1A': 'Último año' }
+const rolling = computed(() => {
+  if (isMax.value) return null
+  const all = pts.value, end = all.at(-1)
+  if (!end) return null
+  const d = new Date(`${end.date}T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() - SPAN[period.value])
+  const target = d.toISOString().slice(0, 10)
+  let i = all.findIndex((p) => p.date > target); if (i < 0) i = all.length - 1
+  const points = all.slice(Math.max(0, i - 1)), start = points[0]
+  const contributed = end.contributed - start.contributed
+  return { key: 'rolling', label: RLABEL[period.value], points, start, end, rolling: true,
+    ret: start.index ? (end.index / start.index - 1) * 100 : null, change: end.value - start.value, contributed, gain: end.value - start.value - contributed }
+})
+const items = computed(() => (rolling.value ? [rolling.value, ...segments.value] : segments.value))
 // En MAX, pulsar un año lo abre en 1A
 const pick = (s) => { if (isMax.value) { setPeriod('1A'); sel.value = s.key } else sel.value = s.key }
 
@@ -85,7 +101,7 @@ const tone = (v) => (v == null ? '' : v >= 0 ? 't-gain' : 't-loss')
   <div class="pf-card evo">
     <div class="head">
       <div class="title">
-        <p class="pf-overline">Evolución · {{ active?.label }}<template v-if="active?.current && !isMax"> · en curso</template></p>
+        <p class="pf-overline">Evolución · {{ active?.label }}<template v-if="active?.current && !isMax && !active?.rolling"> · en curso</template></p>
         <p class="value pf-num"><Num :value="active?.end.value" /></p>
         <p class="meta body-sm">
           <span class="pf-num" :class="tone(active?.ret)"><Num kind="pct" :value="active?.ret" /></span>
@@ -102,10 +118,10 @@ const tone = (v) => (v == null ? '' : v >= 0 ? 't-gain' : 't-loss')
     <div class="body">
       <div class="chart"><Chart :options="options" /></div>
       <ul class="segs" :aria-label="isMax ? 'Años' : 'Periodos anteriores'">
-        <li v-for="s in segments" :key="s.key">
+        <li v-for="s in items" :key="s.key" :class="{ first: s.rolling }">
           <button type="button" :class="{ on: !isMax && active?.key === s.key }" :aria-pressed="!isMax && active?.key === s.key" @click="pick(s)">
             <span class="row1"><span class="lbl">{{ s.label }}<small v-if="s.current" class="muted"> · en curso</small></span><span class="pf-num ret" :class="tone(s.ret)"><Num kind="pct" :value="s.ret" /></span></span>
-            <span class="row2"><span class="pf-num">valía <Num :value="s.end.value" :decimals="0" /></span><span class="pf-num" :class="tone(s.gain)"><Num :value="s.gain" sign :decimals="0" /> mercado</span></span>
+            <span class="row2"><span class="pf-num">{{ s.rolling || s.current ? 'vale' : 'valía' }} <Num :value="s.end.value" :decimals="0" /></span><span class="pf-num" :class="tone(s.gain)"><Num :value="s.gain" sign :decimals="0" /> mercado</span></span>
             <span class="row3 muted">{{ s.contributed < 0 ? 'retirado' : 'aportado' }} <Num :value="Math.abs(s.contributed)" :decimals="0" /></span>
           </button>
         </li>
@@ -133,6 +149,7 @@ const tone = (v) => (v == null ? '' : v >= 0 ? 't-gain' : 't-loss')
 .row2 { font-size: 12px; color: var(--ink-muted); }
 .row2 > span { white-space: nowrap; }
 .row3 { font-size: 11px; }
+.segs li.first { padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
 .t-gain { color: var(--gain); } .t-loss { color: var(--loss); }
 .note { margin: 0; }
 @media (max-width: 899px) {
